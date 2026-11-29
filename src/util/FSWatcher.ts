@@ -78,6 +78,22 @@ export class ChokidarWrapper implements FSWatcher {
   private readonly _readyP: Promise<void>;
 }
 
+// Without following, chokidar watches the parent dir and also reports sibling symlinks, so events are filtered.
+export function createSymlinkWatcher(absPath: string): FSWatcher {
+  const w = new ChokidarWrapper([absPath], { followSymlinks: false, depth: 0, ignoreInitial: true });
+  const target = path.normalize(absPath);
+  return {
+    ready: () => w.ready(),
+    watched: () => w.watched(),
+    dispose: () => w.dispose(),
+    onError: handler => w.onError(handler),
+    onAll: handler =>
+      w.onAll(fsPath => {
+        if (path.normalize(fsPath) === target) handler(fsPath);
+      }),
+  };
+}
+
 export class VSCFSWatcherWrapper implements FSWatcher {
   constructor(workspaceFolder: vscode.WorkspaceFolder, relativePattern: string, excludePatterns: string[]) {
     if (path.isAbsolute(relativePattern)) throw new Error('Relative path is expected:' + relativePattern);

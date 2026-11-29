@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import * as path from 'path';
 import * as fse from 'fs-extra';
 
-import { ChokidarWrapper, VSCFSWatcherWrapper } from '../src/util/FSWatcher';
+import { ChokidarWrapper, VSCFSWatcherWrapper, createSymlinkWatcher } from '../src/util/FSWatcher';
 import { settings, isWin } from './Common';
 
 describe(path.basename(__filename), function () {
@@ -114,17 +114,15 @@ describe(path.basename(__filename), function () {
       await fse.writeFile(path.join(workspace, 'build_unit_tests', 'sample_test'), 'test');
       await fse.writeFile(snapshotFile, 'snapshot');
       await fse.symlink(storageHome, symlinkedHome);
+      await fse.symlink(path.join(tempDir, 'storage'), path.join(tempDir, 'other-link'));
 
-      const watcher = new ChokidarWrapper([symlinkedHome], {
-        followSymlinks: false,
-        depth: 0,
-        ignoreInitial: true,
-      });
+      const watcher = createSymlinkWatcher(symlinkedHome);
       const events: string[] = [];
       watcher.onAll(fsPath => events.push(fsPath));
 
       try {
         await watcher.ready();
+        assert.deepEqual(events, [], 'No events on initial add');
 
         const watched = await watcher.watched();
         assert.deepEqual(watched, [symlinkedHome], 'Only the symlink entry should be watched');
@@ -146,6 +144,10 @@ describe(path.basename(__filename), function () {
         assert.ok(
           events.filter(fsPath => fsPath === symlinkedHome).length >= 2,
           'Symlink recreation should still be detected',
+        );
+        assert.ok(
+          events.every(fsPath => fsPath === symlinkedHome),
+          `Only the symlink itself should be reported: ${JSON.stringify(events)}`,
         );
       } finally {
         watcher.dispose();
