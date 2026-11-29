@@ -14,7 +14,7 @@ import {
 } from './util/ResolveRule';
 import { ExecutableFactory } from './framework/ExecutableFactory';
 import { WorkspaceShared } from './WorkspaceShared';
-import { ChokidarWrapper, VSCFSWatcherWrapper, FSWatcher } from './util/FSWatcher';
+import { ChokidarWrapper, VSCFSWatcherWrapper, FSWatcher, createSymlinkWatcher } from './util/FSWatcher';
 import { readJSONSync } from 'fs-extra';
 import { Spawner, SpawnWithExecutor, defaultSpawner } from './Spawner';
 import { RunTaskConfig, ExecutionWrapperConfig, FrameworkSpecificConfig } from './AdvancedExecutableInterface';
@@ -267,17 +267,12 @@ export class ConfigOfExecGroup implements vscode.Disposable {
         };
         const cb_err = (e: unknown): void => this._shared.log.error('symlink watcher:', e, pattern.symlink);
 
-        if (pattern.symlink.isPartOfWs) {
-          const w = new VSCFSWatcherWrapper(this._shared.workspaceFolder, pattern.symlink.relativeToWsPosix, []);
-          this._disposables.push(w);
-          w.onError(cb_err);
-          w.onAll(cb);
-        } else {
-          const w = new ChokidarWrapper([pattern.symlink.absPath]);
-          this._disposables.push(w);
-          w.onError(cb_err);
-          w.onAll(cb);
-        }
+        const w = pattern.symlink.isPartOfWs
+          ? new VSCFSWatcherWrapper(this._shared.workspaceFolder, pattern.symlink.relativeToWsPosix, [])
+          : createSymlinkWatcher(pattern.symlink.absPath);
+        this._disposables.push(w);
+        w.onError(cb_err);
+        w.onAll(cb);
       } catch (e) {
         this._shared.log.error('symlink error:', e, pattern.symlink);
       }

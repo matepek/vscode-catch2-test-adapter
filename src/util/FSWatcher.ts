@@ -26,10 +26,13 @@ function longestCommonPath(paths: string[]): [string, string[]] {
 }
 
 export class ChokidarWrapper implements FSWatcher {
-  constructor(patterns: string[]) {
+  constructor(
+    patterns: string[],
+    options: Pick<chokidar.ChokidarOptions, 'depth' | 'followSymlinks' | 'ignoreInitial'> = {},
+  ) {
     const [cwd, children] = longestCommonPath(patterns);
     this._cwd = cwd;
-    this._impl = new chokidar.FSWatcher({ cwd, awaitWriteFinish: true, followSymlinks: true });
+    this._impl = new chokidar.FSWatcher({ cwd, awaitWriteFinish: true, followSymlinks: true, ...options });
     this._readyP = Promise.resolve().then(async () => {
       const arr = await glob(children, { cwd, follow: true });
       if (arr.length > 0) {
@@ -73,6 +76,22 @@ export class ChokidarWrapper implements FSWatcher {
   private readonly _cwd: string;
   private readonly _impl: chokidar.FSWatcher;
   private readonly _readyP: Promise<void>;
+}
+
+// Without following, chokidar watches the parent dir and also reports sibling symlinks, so events are filtered.
+export function createSymlinkWatcher(absPath: string): FSWatcher {
+  const w = new ChokidarWrapper([absPath], { followSymlinks: false, depth: 0, ignoreInitial: true });
+  const target = path.normalize(absPath);
+  return {
+    ready: () => w.ready(),
+    watched: () => w.watched(),
+    dispose: () => w.dispose(),
+    onError: handler => w.onError(handler),
+    onAll: handler =>
+      w.onAll(fsPath => {
+        if (path.normalize(fsPath) === target) handler(fsPath);
+      }),
+  };
 }
 
 export class VSCFSWatcherWrapper implements FSWatcher {
