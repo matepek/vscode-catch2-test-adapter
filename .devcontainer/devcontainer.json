@@ -1,7 +1,11 @@
 {
-  "name": "C++ Dev Environment",
+  "name": "TestMate C++ Dev Environment",
   "build": {
     "dockerfile": "Dockerfile"
+  },
+  // CLI (`claude` in the terminal). Needs Node in the image; add the node feature if your Dockerfile has none.
+  "features": {
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
   },
   "customizations": {
     "vscode": {
@@ -11,15 +15,25 @@
         "dbaeumer.vscode-eslint",
         "esbenp.prettier-vscode",
         "pflannery.vscode-versionlens",
-        "gruntfuggly.todo-tree"
+        "gruntfuggly.todo-tree",
+        "anthropic.claude-code"
       ]
     }
   },
   "remoteUser": "vscode",
+  // Keep all Claude state (login, settings, history) in one directory that lives on a volume
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
+  },
+  // Optional: use an API key from your host instead of logging in
+  "remoteEnv": {
+    "CLAUDE_CODE_OAUTH_TOKEN": "${localEnv:CLAUDE_CODE_OAUTH_TOKEN}"
+  },
   "mounts": [
     "source=my-project-node_modules,target=${containerWorkspaceFolder}/node_modules,type=volume",
     "source=my-project-out,target=${containerWorkspaceFolder}/out,type=volume",
-    "source=my-project-cpp_build,target=${containerWorkspaceFolder}/test/cpp/build,type=volume"
+    "source=my-project-cpp_build,target=${containerWorkspaceFolder}/test/cpp/build,type=volume",
+    "source=claude-config-${devcontainerId},target=/home/vscode/.claude,type=volume"
   ],
-  "postCreateCommand": "sudo chown -R $(whoami) node_modules out test/cpp/build"
+  "postCreateCommand": "sudo chown -R $(whoami) node_modules out test/cpp/build /home/vscode/.claude"
 }
