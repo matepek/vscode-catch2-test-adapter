@@ -841,45 +841,42 @@ class BenchmarkResultsProcessor implements XmlTagProcessor {
     }
   }
 
-  end(): void {
+  // the other values are counts (samples, outliers) or ratios (ci, variance)
+  private static readonly _nanosecAttribs = new Set([
+    'clockResolution',
+    'estimatedDuration',
+    'lowerBound',
+    'upperBound',
+  ]);
+
+  private static _formatAttribs(attribs: Record<string, string>, skip: string): string[] {
+    return Object.keys(attribs)
+      .filter(key => key !== skip)
+      .map(key => `- ${key}: ${attribs[key]}${BenchmarkResultsProcessor._nanosecAttribs.has(key) ? ' ns' : ''}`);
+  }
+
+  async end(): Promise<void> {
     if (this.failed) {
-      this.builder.addReindentedOutput(1, 'Failed: `' + this.failed.message + '`');
+      await this.builder.addMessageWithOutput(undefined, undefined, 'Benchmark has failed', this.failed.message ?? '');
       this.builder.failed();
     } else {
-      {
-        const attribs = this.attribs;
-        assert(attribs.name);
+      assert(this.attribs.name);
+      this.builder.addReindentedOutput(1, ...BenchmarkResultsProcessor._formatAttribs(this.attribs, 'name'));
 
-        const params = Object.keys(attribs)
-          .filter(n => n !== 'name')
-          .map(key => `- ${key}: ${attribs[key]}`);
-
-        this.builder.addReindentedOutput(1, ...params);
-      }
       if (this.mean) {
-        const mean = this.mean;
-        const params = Object.keys(mean)
-          .filter(n => n !== 'value')
-          .map(key => `- ${key}: ${mean[key]} ns`);
-
-        this.builder.addReindentedOutput(1, `Mean: ${mean.value} ns:`);
-        this.builder.addReindentedOutput(1, ...params);
+        this.builder.addReindentedOutput(1, `Mean: ${this.mean.value} ns:`);
+        this.builder.addReindentedOutput(2, ...BenchmarkResultsProcessor._formatAttribs(this.mean, 'value'));
       }
       if (this.standardDeviation) {
-        const standardDeviation = this.standardDeviation;
-        const params = Object.keys(standardDeviation)
-          .filter(n => n !== 'value')
-          .map(key => `- ${key}: ${standardDeviation[key]} ns`);
-
-        this.builder.addReindentedOutput(1, `Standard Deviation: ${standardDeviation.value} ns:`);
-        this.builder.addReindentedOutput(1, ...params);
+        this.builder.addReindentedOutput(1, `Standard Deviation: ${this.standardDeviation.value} ns:`);
+        this.builder.addReindentedOutput(
+          2,
+          ...BenchmarkResultsProcessor._formatAttribs(this.standardDeviation, 'value'),
+        );
       }
       if (this.outliers) {
-        const outliers = this.outliers;
-        const params = Object.keys(outliers).map(key => `- ${key}: ${outliers[key]} ns`);
-
         this.builder.addReindentedOutput(1, `Outliers:`);
-        this.builder.addReindentedOutput(1, ...params);
+        this.builder.addReindentedOutput(2, ...BenchmarkResultsProcessor._formatAttribs(this.outliers, ''));
       }
 
       this.builder.setDurationMilisec(Date.now() - this.started);
