@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - When the executable was busy right after a rebuild (`ETXTBSY`/`EBUSY`), the retried run's results could be lost and it ignored the parallelization limits.
 - Google Benchmark: every reload removed and recreated all benchmark items (losing their state), and the results of the last benchmarks of a run could arrive after the run had ended.
 - Google Benchmark: running `BM_x/8` also ran `BM_x/8192` (and other benchmarks with that prefix) because the filter was not anchored and not escaped.
+- Catch2: `discovery.testListCaching` never worked: the cache file was always written empty, and even with a valid cache the executable was listed again.
 - After a failed test list reload (for example the executable was busy or listing timed out) the executable stopped reloading or its tests could become stale.
 
 ## [4.27.2]

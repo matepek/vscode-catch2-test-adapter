@@ -225,6 +225,8 @@ export class Catch2Executable extends AbstractExecutable<Catch2Test> {
           if (this._catch2Version && this._catch2Version.major >= 3)
             await this._reloadFromXml(stream, cancellationFlag);
           else await this._reloadFromString(stream, cancellationFlag);
+
+          return;
         }
       } catch (e) {
         this.shared.log.warn('coudnt use cache', e);
@@ -245,20 +247,20 @@ export class Catch2Executable extends AbstractExecutable<Catch2Test> {
       this.shared.options,
     );
 
-    const result =
-      this._catch2Version && this._catch2Version.major >= 3
-        ? await this._reloadFromXml(catch2TestListingProcess.stdout, cancellationFlag)
-        : await this._reloadFromString(catch2TestListingProcess.stdout, cancellationFlag);
+    // the parser consumes the stream so it has to be collected in parallel
+    const stdoutChunks: Buffer[] = [];
+    if (this.shared.enabledTestListCaching)
+      catch2TestListingProcess.stdout.on('data', (chunk: Buffer | string) => stdoutChunks.push(Buffer.from(chunk)));
+
+    if (this._catch2Version && this._catch2Version.major >= 3)
+      await this._reloadFromXml(catch2TestListingProcess.stdout, cancellationFlag);
+    else await this._reloadFromString(catch2TestListingProcess.stdout, cancellationFlag);
 
     if (this.shared.enabledTestListCaching) {
-      const writeStream = fs.createWriteStream(cacheFile);
-      catch2TestListingProcess.stdout.pipe(writeStream);
-      writeStream.once('error', (err: Error) => {
-        this.shared.log.warn('couldnt write cache file:', err);
+      await fs.promises.writeFile(cacheFile, Buffer.concat(stdoutChunks)).catch((err: Error) => {
+        this.shared.log.warn("couldn't write cache file:", err);
       });
     }
-
-    return result;
   }
 
   private _getCatch2RunParams(childrenToRun: readonly Readonly<AbstractTest>[] | null): string[] {
