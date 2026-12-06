@@ -213,8 +213,21 @@ export class DOCExecutable extends AbstractExecutable<DOCTest> {
   protected override _splitTests(tests: readonly AbstractTest[]): (readonly AbstractTest[])[] {
     const withoutSuite: AbstractTest[] = [];
     const suites = new Map<string, AbstractTest[]>();
+    const subcases: AbstractTest[][] = [];
+    const testSet = new Set<AbstractTest>(tests);
+    const hasSelectedAncestor = (test: SubTest): boolean => {
+      let p: AbstractTest = test.parentTest;
+      while (!testSet.has(p)) {
+        if (!(p instanceof SubTest)) return false;
+        p = p.parentTest;
+      }
+      return true;
+    };
     for (const test of tests) {
-      if (test instanceof DOCTest) {
+      if (test instanceof SubTest) {
+        // a subcase can be run only alone (see _getDocTestRunParams), and it is part of its selected ancestor's run
+        if (!hasSelectedAncestor(test)) subcases.push([test]);
+      } else if (test instanceof DOCTest) {
         if (test.suiteName) {
           const f = suites.get(test.suiteName);
           if (f) f.push(test);
@@ -232,6 +245,7 @@ export class DOCExecutable extends AbstractExecutable<DOCTest> {
     const result: AbstractTest[][] = [];
     if (withoutSuite.length) result.push(withoutSuite);
     result.push(...suites.values());
+    result.push(...subcases);
     return result;
   }
 

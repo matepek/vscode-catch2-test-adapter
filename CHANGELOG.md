@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Continuous run was not triggered when a `dependsOn` file or a setting like `test.randomGeneratorSeed` changed.
 - A test moved to another source file kept a detached item after reload: its results and new sections didn't show up in the Test Explorer.
 - doctest: every reload recreated all test items, which dropped their subcases and could detach the items of a running test.
+- doctest: running a single `SUBCASE` from the Test Explorer did nothing.
 - After a failed test list reload (for example the executable was busy or listing timed out) the executable stopped reloading or its tests could become stale.
 
 ## [4.27.2]
