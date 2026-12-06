@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Catch2 and doctest: a test whose output ended abruptly (crash, `exit()`, or killed on timeout or cancel, which is always abrupt on Windows) got no result. Now it is reported as errored with the reason.
 - A test executable that could not be started (for example deleted or not executable) was reported as a successful run. Now the requested tests are errored with the reason, and the `Stopped` line shows the real exit code instead of `Exit(0) / OK`.
 - When the executable was busy right after a rebuild (`ETXTBSY`/`EBUSY`), the retried run's results could be lost and it ignored the parallelization limits.
+- Google Benchmark: every reload removed and recreated all benchmark items (losing their state), and the results of the last benchmarks of a run could arrive after the run had ended.
 - After a failed test list reload (for example the executable was busy or listing timed out) the executable stopped reloading or its tests could become stale.
 
 ## [4.27.2]

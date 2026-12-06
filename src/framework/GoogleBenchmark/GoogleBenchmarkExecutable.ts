@@ -36,7 +36,8 @@ export class GoogleBenchmarkExecutable extends AbstractExecutable<GoogleBenchmar
     for (const line of filteredLines) {
       if (cancellationFlag.isCancellationRequested) return;
 
-      this._createAndAddTest(line);
+      // has to be awaited: reloadTests removes the tests which are not added by the time this returns
+      await this._createAndAddTest(line);
     }
   }
 
@@ -202,13 +203,16 @@ export class GoogleBenchmarkExecutable extends AbstractExecutable<GoogleBenchmar
     };
 
     runInfo.process.stdout.on('data', (chunk: Uint8Array) => {
-      data.sequentialProcessP = data.sequentialProcessP.then(() => processChunk(chunk.toLocaleString()));
+      data.sequentialProcessP = data.sequentialProcessP
+        .then(() => processChunk(chunk.toLocaleString()))
+        .catch(e => this.shared.log.exceptionS(e));
     });
     runInfo.process.stderr.on('data', (chunk: Uint8Array) =>
       this.processStdErr(testRun, runInfo.runPrefix, chunk.toLocaleString()),
     );
 
     await runInfo.result;
+    await data.sequentialProcessP; // the last chunks might still be under processing
 
     return {
       unexpectedTests,
