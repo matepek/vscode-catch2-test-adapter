@@ -8,7 +8,7 @@ import { GoogleTestTest } from './GoogleTestTest';
 import { SharedVarOfExec } from '../SharedVarOfExec';
 import { RunningExecutable } from '../../RunningExecutable';
 import { AbstractTest } from '../AbstractTest';
-import { CancellationToken } from '../../Util';
+import { CancellationToken, escapeRegExp } from '../../Util';
 import { TestGroupingConfig } from '../../TestGroupingInterface';
 import { TestResultBuilder } from '../../TestResultBuilder';
 import { XmlParser, XmlTag, XmlTagProcessor } from '../../util/XmlParser';
@@ -404,7 +404,7 @@ const testBeginRe = /\[ RUN {6}\] ((.+)\.(.*))$/m;
 // m[6] == '(0 ms)'
 // m[7] == '0'
 const testEndRe = (testId: string) =>
-  new RegExp('(\\[\\s*)(\\S+)(\\s*\\] )(' + testId.replace('.', '\\.') + ')(.*)(\\(([0-9]+) ms\\))$');
+  new RegExp('(\\[\\s*)(\\S+)(\\s*\\] )(' + escapeRegExp(testId) + ')(.*)(\\(([0-9]+) ms\\))$');
 
 ///
 
