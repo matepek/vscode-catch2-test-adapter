@@ -692,8 +692,14 @@ class ExpressionProcessor implements XmlTagProcessor {
         this.attribs.type,
         ...this.messages,
       );
-    } else {
-      this._shared.log.errorS('unhandled doctest Expression', this);
+    } else if (this.attribs.success === 'false') {
+      // doctest writes no <Expanded> if the expression threw or for the CHECK_THROWS* and CHECK_NOTHROW asserts
+      await this.builder.addMessageWithOutput(
+        this.attribs.filename,
+        this.attribs.line,
+        `${this.attribs.type ?? 'Expression'}( ${this.original} ) failed`,
+        ...this.messages,
+      );
     }
   }
 }
@@ -709,11 +715,15 @@ class MessageProcessor implements XmlTagProcessor {
   ) {}
 
   private text = '';
+  private readonly infos: string[] = []; // INFO() and CAPTURE()
 
   ontext(dataTrimmed: string, parentTag: XmlTag): void {
     switch (parentTag.name) {
       case 'Text':
         this.text = dataTrimmed;
+        break;
+      case 'Info':
+        this.infos.push(dataTrimmed);
         break;
       default:
         this._shared.log.errorS('unknown tag', parentTag);
@@ -726,11 +736,23 @@ class MessageProcessor implements XmlTagProcessor {
     assert(this.text !== undefined);
 
     if (this.attribs.type === 'FATAL ERROR' || this.attribs.type === 'ERROR') {
-      await this.builder.addMessageWithOutput(this.attribs.filename, this.attribs.line, 'failed', this.text);
+      await this.builder.addMessageWithOutput(
+        this.attribs.filename,
+        this.attribs.line,
+        'failed',
+        this.text,
+        ...this.infos,
+      );
       this.caseData.hasFailedExpression = true;
       this.builder.failed();
     } else if (this.attribs.type === 'WARNING') {
-      await this.builder.addMessageWithOutput(this.attribs.filename, this.attribs.line, 'warning', this.text);
+      await this.builder.addMessageWithOutput(
+        this.attribs.filename,
+        this.attribs.line,
+        'warning',
+        this.text,
+        ...this.infos,
+      );
     } else {
       debugBreak();
       await this.builder.addMessageWithOutput(
