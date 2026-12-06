@@ -24,6 +24,7 @@ export class ExecutableRunResult {
   private constructor(
     readonly value: ExecutableRunResultValue,
     private readonly _error: string | undefined,
+    readonly exitCode: number | null = null,
   ) {}
 
   get Ok(): boolean {
@@ -33,35 +34,39 @@ export class ExecutableRunResult {
   toString(): string {
     switch (this.value) {
       case ExecutableRunResultValue.OK:
-        return 'Exit(0) / OK';
+        return `Exit(${this.exitCode ?? 0})`;
       case ExecutableRunResultValue.CancelledByUser:
-        return 'CancelledByUser';
+        return 'Cancelled by user';
       case ExecutableRunResultValue.TimeoutByUser:
-        return 'TimeoutByUser';
+        return 'Timed out';
       case ExecutableRunResultValue.Errored:
         assert(this._error);
         return this._error!;
     }
   }
 
-  static Ok(): ExecutableRunResult {
-    return new ExecutableRunResult(ExecutableRunResultValue.OK, undefined);
+  static Ok(exitCode: number | null = null): ExecutableRunResult {
+    return new ExecutableRunResult(ExecutableRunResultValue.OK, undefined, exitCode);
   }
 
-  static Error(message: string): ExecutableRunResult {
-    return new ExecutableRunResult(ExecutableRunResultValue.Errored, message);
+  static Error(message: string, exitCode: number | null = null): ExecutableRunResult {
+    return new ExecutableRunResult(ExecutableRunResultValue.Errored, message, exitCode);
   }
 
   static createFromSignal(signal: string): ExecutableRunResult {
     return new ExecutableRunResult(ExecutableRunResultValue.Errored, 'Signal received: ' + signal);
   }
 
-  static createFromErrorCode(code: number): ExecutableRunResult {
-    if (os.platform() === 'win32') {
+  static createFromErrorCode(code: number, platform: NodeJS.Platform = os.platform()): ExecutableRunResult {
+    if (platform === 'win32') {
       const curr = badCodes.get(code);
-      if (curr) return ExecutableRunResult.Error('Process error: ' + curr);
+      if (curr) return ExecutableRunResult.Error(`Exit(${code}): ${curr}`, code);
     }
-    return ExecutableRunResult.Ok();
+    // test frameworks exit with a small non-negative code (usually the number of failures),
+    // a negative one is a failed spawn (libuv errno) or a crash on Windows (NTSTATUS, also as unsigned)
+    if (code < 0 || (platform === 'win32' && code >= 0xc0000000))
+      return ExecutableRunResult.Error(`Exit(${code}): The process has terminated abnormally.`, code);
+    return ExecutableRunResult.Ok(code);
   }
 
   static create(
@@ -69,12 +74,14 @@ export class ExecutableRunResult {
     signal: string | null,
     isCancellationRequested: boolean,
     timedout: boolean,
+    spawnError?: Error,
   ): ExecutableRunResult {
     if (isCancellationRequested) return new ExecutableRunResult(ExecutableRunResultValue.CancelledByUser, undefined);
     else if (timedout) return new ExecutableRunResult(ExecutableRunResultValue.TimeoutByUser, undefined);
+    else if (spawnError) return ExecutableRunResult.Error('Failed to start: ' + spawnError.message, code);
     else if (code !== null && code !== undefined) return ExecutableRunResult.createFromErrorCode(code);
     else if (signal !== null && signal !== undefined) return ExecutableRunResult.createFromSignal(signal);
-    else return ExecutableRunResult.Error('fd139a7a');
+    else return ExecutableRunResult.Error('The process has closed without an exit code or a signal.');
   }
 }
 
@@ -106,11 +113,24 @@ export class RunningExecutable {
 
     const disp = cancellationToken.onCancellationRequested(() => this.killProcess());
 
+    // for example ENOENT or EACCES: it is emitted before 'close' (it is also emitted if a kill fails)
+    this.process.once('error', (err: Error) => {
+      if (!this.process.pid) this._spawnError = err;
+    });
+
     this.result = new Promise(resolve => {
       this.process.once('close', (code: number | null, signal: string | null) => {
         this._closed = true;
         disp.dispose();
-        resolve(ExecutableRunResult.create(code, signal, cancellationToken.isCancellationRequested, this.timedout));
+        resolve(
+          ExecutableRunResult.create(
+            code,
+            signal,
+            cancellationToken.isCancellationRequested,
+            this.timedout,
+            this._spawnError,
+          ),
+        );
       });
     });
   }
@@ -149,6 +169,7 @@ export class RunningExecutable {
   }
 
   private _timeout: number | null = null;
+  private _spawnError: Error | undefined = undefined;
   private _closed = false;
   private _killed = false;
 
@@ -181,16 +202,16 @@ export class RunningExecutable {
     promisify(setTimeout)(2000).then(setPriorityInner);
   }
 
+  private get _pidStr(): string {
+    return this.process.pid ? ` PID#${this.process.pid}` : '';
+  }
+
   getProcStartLine(): string {
-    return (
-      this.runPrefix + ansi.dim(`Started PID#${this.process.pid} - '${this.spawnfile}'\r\n`) + this.runPrefix + '\r\n'
-    );
+    return this.runPrefix + ansi.dim(`Started${this._pidStr} - '${this.spawnfile}'`) + '\r\n' + this.runPrefix + '\r\n';
   }
 
   getProcStopLine(result: ExecutableRunResult): string {
-    return (
-      this.runPrefix + ansi.dim(`Stopped PID#${this.process.pid} - ${result.toString()} - '${this.spawnfile}'\r\n`)
-    );
+    return this.runPrefix + ansi.dim(`Stopped${this._pidStr} - ${result.toString()} - '${this.spawnfile}'`) + '\r\n';
   }
 }
 
@@ -222,8 +243,6 @@ const badCodes = new Map<number, string>([
     -1073741502,
     'The application failed to initialize properly. Indicates that the application has been launched on a Desktop to which current user has no access rights. Another possible cause is that either gdi32.dll or user32.dll has failed to initialize.',
   ],
-  [221225495, 'Not enough virtual memory is available. It indicates that Windows has run out of memory.'],
-  [-1073741801, 'Not enough virtual memory is available. It indicates that Windows has run out of memory.'],
   [
     3221226505,
     'Stack buffer overflow / overrun. Error can indicate a bug in the executed software that causes stack overflow, leading to abnormal termination of the software.',

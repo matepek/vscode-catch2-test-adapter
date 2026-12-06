@@ -956,6 +956,14 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
         leftBehindBuilder.build();
       }
 
+      if (result.value === ExecutableRunResultValue.Errored && runInfo.childrenToRun) {
+        // the process failed before these could report anything: for example it couldn't be started
+        const reported = new Set<Readonly<AbstractTest>>(expectedToRunAndFoundTests);
+        if (leftBehindBuilder) reported.add(leftBehindBuilder.test);
+        const msg = new vscode.TestMessage('Executable run is finished with error: ' + result.toString());
+        for (const test of runInfo.childrenToRun) if (!reported.has(test)) data.testRun.errored(test.item, msg);
+      }
+
       const hasMissingTest =
         runInfo.childrenToRun && expectedToRunAndFoundTests.length < runInfo.childrenToRun.length && result.Ok;
       const hasNewTest = unexpectedTests.length > 0;
