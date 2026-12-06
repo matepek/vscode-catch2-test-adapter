@@ -263,7 +263,8 @@ export class DOCExecutable extends AbstractExecutable<DOCTest> {
             case 'Options':
               options = tag.attribs;
               testRun.appendOutput(
-                runInfo.runPrefix + `🔀 Randomness seeded to: ${options.rand_seed!.toString()}\r\n\r\n`,
+                runInfo.runPrefix +
+                  `🔀 Randomness seeded to: ${options.rand_seed!.toString()}\r\n${runInfo.runPrefix}\r\n`,
               );
               return;
             case 'TestSuite':

@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 
-import { escapeRegExp } from '../src/Util';
+import { errorToString, escapeRegExp } from '../src/Util';
 
 ///
 
@@ -15,6 +15,17 @@ describe('Util', function () {
     it('does not escape the characters which are not special', function () {
       // in POSIX regex `\<` and `\>` are word boundaries
       assert.strictEqual(escapeRegExp('BM_T<int>/min_time:0.5'), 'BM_T<int>/min_time:0\\.5');
+    });
+  });
+
+  describe('errorToString', function () {
+    it('includes the causes', function () {
+      const e = Error('One of the tasks has failed.', { cause: Error('Task "build" has returned with 2') });
+      assert.strictEqual(
+        errorToString(e),
+        'Error: One of the tasks has failed.\nCaused by: Error: Task "build" has returned with 2',
+      );
+      assert.strictEqual(errorToString('plain'), 'plain');
     });
   });
 });

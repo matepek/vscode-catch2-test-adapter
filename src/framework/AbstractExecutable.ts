@@ -39,7 +39,7 @@ import { TestResultBuilder } from '../TestResultBuilder';
 import { debugBreak } from '../util/DevelopmentHelper';
 import { SpawnBuilder } from '../Spawner';
 import { SharedTestTags } from './SharedTestTags';
-import { Disposable } from '../Util';
+import { Disposable, errorToString } from '../Util';
 import { FilePathResolver, TestItemParent } from '../TestItemManager';
 import { Logger } from '../Logger';
 import { TestRunData } from '../TestRunData';
@@ -753,8 +753,8 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
       // TODO:future: test list might changes: await this.reloadTests(taskPool, data.testRun.token);
       // that case the testsToRunFinal should be after this block
     } catch (e) {
-      const msg = e.toString();
-      data.testRun.appendOutput(msg);
+      const msg = errorToString(e);
+      data.testRun.appendOutput(msg.replaceAll('\n', '\r\n') + '\r\n');
       const errorMsg = new vscode.TestMessage(msg);
       for (const test of testsToRun) {
         data.testRun.errored(test.item, errorMsg);
@@ -787,8 +787,8 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
     try {
       await this.runTasks('afterEach', workspaceTaskPool, data.testRun.token);
     } catch (e) {
-      const msg = e.toString();
-      data.testRun.appendOutput(msg);
+      const msg = errorToString(e);
+      data.testRun.appendOutput(msg.replaceAll('\n', '\r\n') + '\r\n');
       const errorMsg = new vscode.TestMessage(msg);
       for (const test of testsToRun) {
         data.testRun.errored(test.item, errorMsg);
@@ -952,9 +952,11 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
 
       if (result.value === ExecutableRunResultValue.Errored) {
         this.shared.log.warn(result.toString(), result, runInfo, this);
-        data.testRun.appendOutput(runInfo.runPrefix + '❌ Executable run is finished with error.');
+        data.testRun.appendOutput(runInfo.runPrefix + '❌ Executable run is finished with error.\r\n');
         data.testRun.appendOutput(
-          runInfo.runPrefix + [runInfo.spawnBuilder.cmd, ...runInfo.spawnBuilder.args].map(x => `"${x}""`).join(' '),
+          runInfo.runPrefix +
+            [runInfo.spawnBuilder.cmd, ...runInfo.spawnBuilder.args].map(x => `"${x}"`).join(' ') +
+            '\r\n',
         );
       }
 
@@ -1057,7 +1059,7 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
           }
         } catch (cause) {
           throw Error(
-            `One of the tasks of the \`testMate.test.advancedExecutables:runTask.${type}\` array has failed: `,
+            `One of the tasks of the \`testMate.test.advancedExecutables:runTask.${type}\` array has failed.`,
             { cause },
           );
         }

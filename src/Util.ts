@@ -333,3 +333,15 @@ export function applyRegexpWithSubstitution(regex: RegExp, input: string, replac
 export function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+/**
+ * `Error.toString()` without the `cause` would hide the important part, for example which task has failed.
+ */
+export function errorToString(e: unknown): string {
+  let str = String(e);
+  for (let cause = e instanceof Error ? e.cause : undefined; cause !== undefined;) {
+    str += '\nCaused by: ' + String(cause);
+    cause = cause instanceof Error ? cause.cause : undefined;
+  }
+  return str;
+}

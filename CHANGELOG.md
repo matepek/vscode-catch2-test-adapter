@@ -32,6 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Debugging: if the debug session didn't start properly, every later run was refused with "Cannot run new tests while debugging." even after cancelling it. Each debug session also leaked event listeners.
 - The error item of an executable (for example "Unexpected stderr") stayed in the Test Explorer after the executable had been deleted.
 - A variable used several times in one value (for example `${cwd}` twice in `debug.configTemplate`, or many `${osPathEnvSep}`) was not substituted everywhere, and `$&`-like sequences in variable values were mangled.
+- Test Results output: some lines (executable run errors, failed `runTask` messages) had no line ending, so the next output continued on the same line, and failed `runTask` messages didn't say which task failed and why.
 - After a failed test list reload (for example the executable was busy or listing timed out) the executable stopped reloading or its tests could become stale.
 
 ## [4.27.2]

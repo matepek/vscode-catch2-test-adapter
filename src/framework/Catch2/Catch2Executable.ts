@@ -355,7 +355,9 @@ export class Catch2Executable extends AbstractExecutable<Catch2Test> {
           switch (tag.name) {
             case 'Randomness':
               rngSeed = parseInt(tag.attribs['seed']);
-              testRun.appendOutput(runInfo.runPrefix + `🔀 Randomness seeded to: ${rngSeed.toString()}\r\n\r\n`);
+              testRun.appendOutput(
+                runInfo.runPrefix + `🔀 Randomness seeded to: ${rngSeed.toString()}\r\n${runInfo.runPrefix}\r\n`,
+              );
               break;
             case 'TestCase': {
               let test = executable._getTest(tag.attribs.name);

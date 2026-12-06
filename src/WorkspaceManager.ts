@@ -12,7 +12,7 @@ import { sep as osPathSeparator } from 'path';
 import { TaskQueue } from './util/TaskQueue';
 import { AbstractExecutable, TestsToRun } from './framework/AbstractExecutable';
 import { ConfigOfExecGroup } from './ConfigOfExecGroup';
-import { generateId, Version } from './Util';
+import { errorToString, generateId, Version } from './Util';
 import { AbstractTest } from './framework/AbstractTest';
 import { TestItemManager } from './TestItemManager';
 import { ProgressReporter } from './util/ProgressReporter';
@@ -353,8 +353,8 @@ export class WorkspaceManager implements vscode.Disposable {
       await this._runTasks('before', executables.keys(), data.testRun.token);
       //TODO: future: test list might changes: executables = this._collectRunnables(tests, isParentIn); // might changed due to tasks
     } catch (e) {
-      const msg = e.toString();
-      data.testRun.appendOutput(msg);
+      const msg = errorToString(e);
+      data.testRun.appendOutput(msg.replaceAll('\n', '\r\n') + '\r\n');
       const errorMsg = new vscode.TestMessage(msg);
       for (const testsToRun of executables.values()) {
         for (const test of testsToRun) {
@@ -416,8 +416,8 @@ export class WorkspaceManager implements vscode.Disposable {
     try {
       await this._runTasks('after', executables.keys(), data.testRun.token);
     } catch (e) {
-      const msg = e.toString();
-      data.testRun.appendOutput(msg);
+      const msg = errorToString(e);
+      data.testRun.appendOutput(msg.replaceAll('\n', '\r\n') + '\r\n');
       const errorMsg = new vscode.TestMessage(msg);
       for (const testsToRun of executables.values()) {
         for (const test of testsToRun) {
