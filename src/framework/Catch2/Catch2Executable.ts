@@ -472,11 +472,11 @@ abstract class TagProcessorBase implements XmlTagProcessor {
     }
   }
 
-  ontext(dataTrimmed: string, parentTag: XmlTag): void {
+  async ontext(dataTrimmed: string, parentTag: XmlTag): Promise<void> {
     const processor = TagProcessorBase.textProcessorMap.get(parentTag.name);
     if (processor) {
       try {
-        return processor(dataTrimmed, parentTag, this.builder, this.shared);
+        return await processor(dataTrimmed, parentTag, this.builder, this.shared);
       } catch (e) {
         this.shared.log.exceptionS(e);
         this.builder.addReindentedOutput(1, 'Unknown fatal error: ' + inspect(e));
@@ -584,7 +584,13 @@ abstract class TagProcessorBase implements XmlTagProcessor {
 
   private static readonly textProcessorMap: Map<
     string,
-    null | ((dataTrimmed: string, parentTag: XmlTag, builder: TestResultBuilder, shared: SharedVarOfExec) => void)
+    | null
+    | ((
+        dataTrimmed: string,
+        parentTag: XmlTag,
+        builder: TestResultBuilder,
+        shared: SharedVarOfExec,
+      ) => void | Promise<void>)
   > = new Map([
     [
       'StdOut',

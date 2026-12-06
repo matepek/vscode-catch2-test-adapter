@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Catch2: a test whose name contains more than one `\`, a `]` or `"`, or starts with `~` couldn't be run alone (a leading `~` even ran every other test instead).
 - Google Test and CppUTest on Windows: when a `\r\n` was split between two output chunks, the line kept a `\r`, so the end of a test was not recognized or a test name got a trailing `\r`.
 - Non-ASCII characters (in test names, paths or output) could be garbled when they were split between two output chunks.
+- Catch2, doctest, Boost.Test: an unexpected problem while processing one test's output stopped processing the rest of the output, so the remaining tests got no result (or only part of the test list appeared).
 - After a failed test list reload (for example the executable was busy or listing timed out) the executable stopped reloading or its tests could become stale.
 
 ## [4.27.2]

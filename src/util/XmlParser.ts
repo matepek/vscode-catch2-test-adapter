@@ -31,13 +31,14 @@ export class XmlParser implements ParserInterface {
     this.htmlParser = new htmlparser2.Parser(
       {
         onopentag: (name: string, attribs: Record<string, string>): void => {
-          this.sequentialP = this.sequentialP.then(async () => {
+          this._enqueue(async () => {
             // flush ontext
             if (this.tagStack.length) {
               const prevTag = this.tagStack[this.tagStack.length - 1];
-              if (this.topTagProcessor.processor.ontext) {
+              const top = this.topTagProcessor.processor;
+              if (top.ontext) {
                 const trimmedText = prevTag._text.trim();
-                if (trimmedText) await this.topTagProcessor.processor.ontext(trimmedText, prevTag);
+                if (trimmedText) await this._safe(() => top.ontext!(trimmedText, prevTag));
               }
               prevTag._text = '';
             }
@@ -46,15 +47,12 @@ export class XmlParser implements ParserInterface {
             this.log.trace('onopentag', tag);
             this.tagStack.push(tag);
 
-            if (this.topTagProcessor.processor.onopentag) {
-              const processor = await this.topTagProcessor.processor.onopentag(tag);
-              if (processor) {
-                this.xmlTagProcessorStack.push(this.topTagProcessor);
-                this.topTagProcessor = { tag, processor, nesting: 0 };
-                if (processor.begin) await processor.begin(tag);
-              } else {
-                if (this.topTagProcessor.tag.name === name) this.topTagProcessor.nesting++;
-              }
+            const top = this.topTagProcessor.processor;
+            const processor = top.onopentag ? await this._safe(() => top.onopentag!(tag)) : undefined;
+            if (processor) {
+              this.xmlTagProcessorStack.push(this.topTagProcessor);
+              this.topTagProcessor = { tag, processor, nesting: 0 };
+              if (processor.begin) await this._safe(() => processor.begin!(tag));
             } else {
               if (this.topTagProcessor.tag.name === name) this.topTagProcessor.nesting++;
             }
@@ -68,7 +66,7 @@ export class XmlParser implements ParserInterface {
             return;
           }
 
-          this.sequentialP = this.sequentialP.then(async () => {
+          this._enqueue(async () => {
             this.log.trace('onclosetag', name);
             const tag = this.tagStack.pop();
 
@@ -78,13 +76,14 @@ export class XmlParser implements ParserInterface {
             }
 
             // flush ontext
-            if (this.topTagProcessor.processor.ontext) {
+            const top = this.topTagProcessor.processor;
+            if (top.ontext) {
               const trimmedText = tag._text.trim();
-              if (trimmedText) await this.topTagProcessor.processor.ontext(trimmedText, tag);
+              if (trimmedText) await this._safe(() => top.ontext!(trimmedText, tag));
             }
 
             if (this.topTagProcessor.tag.name === name && --this.topTagProcessor.nesting < 0) {
-              if (this.topTagProcessor.processor.end) await this.topTagProcessor.processor.end();
+              if (top.end) await this._safe(() => top.end!());
 
               if (this.xmlTagProcessorStack.length === 0) {
                 debugger; // eslint-disable-line
@@ -95,7 +94,7 @@ export class XmlParser implements ParserInterface {
 
               this.topTagProcessor = this.xmlTagProcessorStack.pop()!;
             } else {
-              if (this.topTagProcessor.processor.onclosetag) this.topTagProcessor.processor.onclosetag(tag);
+              if (top.onclosetag) await this._safe(() => top.onclosetag!(tag));
             }
           });
         },
@@ -117,17 +116,18 @@ export class XmlParser implements ParserInterface {
                 this.log.warn('onend should not have more processors unless the parser was abandoned', this);
               }
 
-              if (this.topTagProcessor.processor.ontext) {
+              const top = this.topTagProcessor.processor;
+              if (top.ontext) {
                 const trimmedText = this.rootTag._text.trim();
-                if (trimmedText) await this.topTagProcessor.processor.ontext(trimmedText, this.rootTag);
+                if (trimmedText) await this._safe(() => top.ontext!(trimmedText, this.rootTag));
               }
-              if (this.topTagProcessor.processor.end) await this.topTagProcessor.processor.end();
+              if (top.end) await this._safe(() => top.end!());
             })
-            .catch(reason => this.log.errorS(reason))
+            .catch(reason => this.log.exceptionS(reason))
             .finally(this.endPResolver);
         },
         ontext: (dataStr: string): void => {
-          this.sequentialP = this.sequentialP.then(() => {
+          this._enqueue(() => {
             const dataTrimmed = dataStr.trim();
             if (dataTrimmed === '') return;
             this.log.trace('ontext', dataTrimmed);
@@ -153,15 +153,34 @@ export class XmlParser implements ParserInterface {
         tag = this.xmlTagProcessorStack[i];
       }
 
-      if (tag.processor.onstderr) {
-        await tag.processor.onstderr(data, this.tagStack[this.tagStack.length - 1]);
+      const onstderr = tag.processor.onstderr;
+      if (onstderr) {
+        await this._safe(() => onstderr.call(tag.processor, data, this.tagStack[this.tagStack.length - 1]));
         return true;
       } else {
         return false;
       }
     });
-    this.sequentialP = p.then();
+    this.sequentialP = p.then(
+      () => {},
+      e => this.log.exceptionS(e),
+    );
     return p;
+  }
+
+  /** a failing step must not break the chain: the rest of the output still has to be processed */
+  private _enqueue(step: () => void | Promise<void>): void {
+    this.sequentialP = this.sequentialP.then(step).catch(e => this.log.exceptionS(e));
+  }
+
+  /** a failing processor callback must not leave the processor stack inconsistent */
+  private async _safe<T>(f: () => T | PromiseLike<T>): Promise<T | undefined> {
+    try {
+      return await f();
+    } catch (e) {
+      this.log.exceptionS(e);
+      return undefined;
+    }
   }
 
   write(data: string): void {

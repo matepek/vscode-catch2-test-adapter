@@ -17,6 +17,13 @@ class Recorder implements XmlTagProcessor {
 
   end(): void {
     this.events.push(`end ${this.name}`);
+    if (this.name === 'TestCase' && this.events.filter(e => e === 'end TestCase').length === 1)
+      throw Error('the first test case fails');
+  }
+
+  ontext(dataTrimmed: string): void {
+    if (dataTrimmed === 'throw') throw Error('ontext fails');
+    this.events.push(`text ${dataTrimmed}`);
   }
 }
 
@@ -41,6 +48,15 @@ describe('XmlParser', function () {
 
     assert.deepStrictEqual(events, []);
     assert.deepStrictEqual(stack, ['root', 'TestCase', 'Section']);
+  });
+
+  it('continues after a processor has thrown', async function () {
+    const { events, stack } = await parse(
+      '<Run><TestCase>throw</TestCase><TestCase><Section>x</Section></TestCase></Run>',
+    );
+
+    assert.deepStrictEqual(events, ['end TestCase', 'text x', 'end Section', 'end TestCase', 'end root']);
+    assert.deepStrictEqual(stack, ['root']);
   });
 
   it('keeps the innermost processor in the stack', async function () {
