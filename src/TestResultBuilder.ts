@@ -80,14 +80,6 @@ export class TestResultBuilder<T extends AbstractTest = AbstractTest> {
     if (duration) this._duration = duration;
   }
 
-  failedByTimeout(timeoutMilisec: number): void {
-    this.addReindentedOutput(
-      1,
-      '⌛️ Timed out: "testMate.cpp.test.runtimeLimit": ' + timeoutMilisec / 1000 + ' second(s).',
-    );
-    this.failed();
-  }
-
   addReindentedOutput(indent: number, ...msgs: string[]): void {
     return addOutputForTestRun(this.testRun, this.runPrefix, this.level, indent, true, ...msgs);
   }

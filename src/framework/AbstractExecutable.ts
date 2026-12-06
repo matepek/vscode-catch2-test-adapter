@@ -962,36 +962,26 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
 
       // the output can end right after the result was reported but before the test case was closed
       if (leftBehindBuilder && !leftBehindBuilder.built) {
+        let reason: string;
         switch (result.value) {
           case ExecutableRunResultValue.OK:
-            {
-              this.shared.log.errorS('builder should not left behind if no problem', this, leftBehindBuilder);
-              leftBehindBuilder.addReindentedOutput(0, '❗️ Test run has been cancelled by user.');
-              leftBehindBuilder.errored();
-            }
+            // for example the test has called `exit(0)`
+            reason = 'The process has exited before the test reported its result.';
             break;
           case ExecutableRunResultValue.CancelledByUser:
-            {
-              this.shared.log.info('Test run has been cancelled by user. ✋', leftBehindBuilder);
-              leftBehindBuilder.addReindentedOutput(0, '❓ Test run has been cancelled by user.');
-              leftBehindBuilder.errored();
-            }
+            reason = 'Test run has been cancelled by user.';
             break;
           case ExecutableRunResultValue.TimeoutByUser:
-            {
-              this.shared.log.info('Test has timed out. See `test.runtimeLimit` for details.', leftBehindBuilder);
-              leftBehindBuilder.addReindentedOutput(0, '❗️ Test has timed out. See `test.runtimeLimit` for details.');
-              leftBehindBuilder.errored();
-            }
+            reason = `Test has timed out: \`testMate.cpp.test.runtimeLimit\` is ${(runInfo.timeout ?? 0) / 1000} second(s).`;
             break;
           case ExecutableRunResultValue.Errored:
-            {
-              this.shared.log.warn('Test has ended unexpectedly.', result, leftBehindBuilder);
-              leftBehindBuilder.addReindentedOutput(0, '❗️ Test has ended unexpectedly: ' + result.toString());
-              leftBehindBuilder.errored();
-            }
+            reason = 'Test has ended unexpectedly: ' + result.toString();
             break;
         }
+        this.shared.log.info('left behind test:', reason, leftBehindBuilder.test.id);
+        leftBehindBuilder.addReindentedOutput(1, '❗️ ' + reason);
+        await leftBehindBuilder.addMessage(undefined, undefined, reason); // so it is visible in the peek view too
+        leftBehindBuilder.errored();
         leftBehindBuilder.build();
       }
 
