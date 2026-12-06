@@ -41,6 +41,8 @@ export class TextStreamParser implements ParserInterface {
       const lines = data.split(/\r?\n/); // has at least 1 element
 
       lines[0] = this.lastLine + lines[0];
+      // a "\r\n" was split between the previous chunk and this one
+      if (lines.length > 1 && lines[0].endsWith('\r')) lines[0] = lines[0].substring(0, lines[0].length - 1);
 
       this.lastLine = lines.pop()!; // has at least 1 element
 

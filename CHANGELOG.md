@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - doctest: every reload recreated all test items, which dropped their subcases and could detach the items of a running test.
 - doctest: running a single `SUBCASE` from the Test Explorer did nothing.
 - Catch2: a test whose name contains more than one `\`, a `]` or `"`, or starts with `~` couldn't be run alone (a leading `~` even ran every other test instead).
+- Google Test and CppUTest on Windows: when a `\r\n` was split between two output chunks, the line kept a `\r`, so the end of a test was not recognized or a test name got a trailing `\r`.
 - After a failed test list reload (for example the executable was busy or listing timed out) the executable stopped reloading or its tests could become stale.
 
 ## [4.27.2]
