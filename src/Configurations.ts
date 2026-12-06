@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import * as os from 'os';
 import { Logger } from './Logger';
 import { ConfigOfExecGroup } from './ConfigOfExecGroup';
 import { WorkspaceShared } from './WorkspaceShared';
@@ -340,15 +341,15 @@ export class Configurations {
   private static _parallelExecutionLimitMetricSent = false;
 
   getParallelExecutionLimit(): number {
-    const res = Math.max(1, this._getD<number>('test.parallelExecutionLimit', 1));
-    if (typeof res != 'number') return 1;
-    else {
+    const res = this._get<number | null>('test.parallelExecutionLimit');
+    if (typeof res == 'number' && Number.isFinite(res) && res >= 1) {
       if (res > 1 && !Configurations._parallelExecutionLimitMetricSent) {
-        this._log.infoS('Using test.parallelExecutionLimit');
+        this._log.infoS('Using test.parallelExecutionLimit', res);
         Configurations._parallelExecutionLimitMetricSent = true;
       }
-      return res;
+      return Math.floor(res);
     }
+    return Math.max(1, os.availableParallelism());
   }
 
   getParallelExecutionOfExecutableLimit(): number {

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- `test.parallelExecutionLimit` defaults to the number of logical CPU cores instead of `1`, so discovery and test runs of multiple executables run in parallel. If your executables use the same resource exclusively, set it to `1`.
+
 ### Fixed
 
 - Catch2 and doctest: a test whose output ended abruptly (crash, `exit()`, or killed on timeout or cancel, which is always abrupt on Windows) got no result. Now it is reported as errored with the reason.
