@@ -10,7 +10,7 @@ import { RunningExecutable } from '../../RunningExecutable';
 import { AbstractTest } from '../AbstractTest';
 import { CancellationToken, escapeRegExp } from '../../Util';
 import { TestGroupingConfig } from '../../TestGroupingInterface';
-import { TestResultBuilder } from '../../TestResultBuilder';
+import { resultStyle, TestResultBuilder } from '../../TestResultBuilder';
 import { XmlParser, XmlTag, XmlTagProcessor } from '../../util/XmlParser';
 import { LambdaLineProcessor, LineProcessor, NoOpLineProcessor, TextStreamParser } from '../../util/TextStreamParser';
 import { assert, debugBreak } from '../../util/DevelopmentHelper';
@@ -451,12 +451,13 @@ class TestCaseProcessor implements LineProcessor {
       let styleFunc = (s: string) => s;
 
       if (result === 'OK') {
-        styleFunc = (s: string) => ansi.green(s);
+        styleFunc = resultStyle.passed;
         this.testCaseShared.builder.passed();
       } else if (result === 'FAILED') {
-        styleFunc = (s: string) => ansi.red.bold(s);
+        styleFunc = resultStyle.failed;
         this.testCaseShared.builder.failed();
       } else if (result === 'SKIPPED') {
+        styleFunc = resultStyle.skipped;
         this.testCaseShared.builder.skipped();
       } else {
         this.testCaseShared.shared.log.error('unexpected token:', line);

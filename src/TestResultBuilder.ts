@@ -8,6 +8,14 @@ import { Logger } from './Logger';
 
 type TestResult = 'skipped' | 'failed' | 'errored' | 'passed';
 
+/** the style of the result in the output, shared by the frameworks which print their own result line */
+export const resultStyle: Record<TestResult, (s: string) => string> = {
+  passed: s => ansi.greenBright(s),
+  failed: s => ansi.bold.red(s),
+  skipped: s => ansi.yellow(s),
+  errored: s => ansi.bold.bgRed(s),
+};
+
 export const addOutputForTestRun = (
   testRun: vscode.TestRun,
   runPrefix: string,
@@ -209,13 +217,13 @@ export class TestResultBuilder<T extends AbstractTest = AbstractTest> {
   private coloredResult(): string {
     switch (this._result) {
       case 'passed':
-        return '[' + ansi.greenBright('       OK ') + ']';
+        return '[' + resultStyle.passed('       OK ') + ']';
       case 'failed':
-        return '[' + ansi.bold.red('  FAILED  ') + ']';
+        return '[' + resultStyle.failed('  FAILED  ') + ']';
       case 'skipped':
-        return '[' + '  SKIPPED ' + ']';
+        return '[' + resultStyle.skipped('  SKIPPED ') + ']';
       case 'errored':
-        return '[' + ansi.bold.bgRed('  ERRORED ') + ']';
+        return '[' + resultStyle.errored('  ERRORED ') + ']';
       case undefined:
         return '';
     }
