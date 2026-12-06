@@ -222,6 +222,7 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
     _description: string | undefined, // currently we don't use it for subtree creation
     createTest: (parent: TestItemParent, testName: string | undefined) => TestT,
     updateTest: (test: TestT) => Promise<void> | void,
+    itemId: string = testId, // the id of the TestItem if it differs from the name used for grouping
   ): Promise<TestT> {
     this.shared.log.info('testGrouping', { testId, resolvedFile, tags, testGrouping });
 
@@ -461,7 +462,7 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
       this.shared.log.exceptionS(e);
     }
 
-    const found = this.shared.testController.getChildCollection(itemOfLevel).get(testId);
+    const found = this.shared.testController.getChildCollection(itemOfLevel).get(itemId);
 
     if (found) {
       const test = this.shared.testController.mapToTest(found) as TestT;

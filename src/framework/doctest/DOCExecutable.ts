@@ -92,6 +92,7 @@ export class DOCExecutable extends AbstractExecutable<DOCTest> {
       (parent: TestItemParent, testName: string | undefined) =>
         new DOCTest(this, parent, id, testName ?? testId, suiteId, tags, resolvedFile, line, description, skippedB),
       (test: DOCTest) => test.update2(resolvedFile, line, tags, skippedB, description),
+      id,
     );
   };
 

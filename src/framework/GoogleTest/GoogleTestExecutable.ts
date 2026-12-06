@@ -137,6 +137,7 @@ export class GoogleTestExecutable extends AbstractExecutable<GoogleTestTest> {
             line,
           ),
         (test: GoogleTestTest) => test.update2(testId_, isSkipped, resolvedFile, line, typeParam, valueParam),
+        id,
       );
     } else {
       const testId_ = GoogleTestTest.calcLabel(testId);
