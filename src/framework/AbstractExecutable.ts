@@ -912,15 +912,18 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
       });
 
       const schedule = async (): Promise<void> => {
+        let timer: NodeJS.Timeout | undefined = undefined;
         const cause_1 = await new Promise<'reschedule' | 'closed' | 'timeout'>(resolve => {
           trigger = resolve;
 
           if (this.shared.execRunningTimeout !== null) {
             const elapsed = Date.now() - runInfo.startTime;
             const left = Math.max(0, this.shared.execRunningTimeout - elapsed);
-            setTimeout(resolve, left, 'timeout');
+            timer = setTimeout(resolve, left, 'timeout');
           }
         });
+        // otherwise it would keep the closure alive until the timeout, and a reschedule would add one more
+        clearTimeout(timer);
         if (cause_1 === 'closed') {
           return Promise.resolve();
         } else if (cause_1 === 'timeout') {
