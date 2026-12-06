@@ -72,6 +72,18 @@ export class WorkspaceManager implements vscode.Disposable {
       },
     ];
 
+    // fetchTasks runs every task provider (npm, CMake, ...) which can take seconds, and a run might execute
+    // the beforeEach/afterEach tasks of every executable: the result is reused for a short while
+    let fetchedTasks: { at: number; tasks: Thenable<vscode.Task[]> } | undefined = undefined;
+    const fetchTasks = (): Thenable<vscode.Task[]> => {
+      if (fetchedTasks === undefined || Date.now() - fetchedTasks.at > 5000) {
+        const tasks = vscode.tasks.fetchTasks();
+        fetchedTasks = { at: Date.now(), tasks };
+        tasks.then(undefined, () => (fetchedTasks = undefined));
+      }
+      return fetchedTasks.tasks;
+    };
+
     const executeTaskQueue = new TaskQueue();
     const executeTask = (
       taskName: string,
@@ -79,7 +91,7 @@ export class WorkspaceManager implements vscode.Disposable {
       cancellationToken: vscode.CancellationToken,
     ): Promise<number | undefined> => {
       return executeTaskQueue.then(async () => {
-        const tasks = await vscode.tasks.fetchTasks();
+        const tasks = await fetchTasks();
         const found = tasks.find(t => t.name === taskName);
         if (found === undefined) {
           const msg = `Could not find task with name "${taskName}".`;
