@@ -212,7 +212,8 @@ export class CppUTestExecutable extends AbstractExecutable<CppUTestTest> {
       },
 
       testOutput(line: string): void {
-        data.builder?.addReindentedOutput(1, line);
+        // not reindented: that would remove all the leading spaces of a single line
+        data.builder?.addOutput(1, line);
       },
 
       async testFinished(durationMilisec: number, isIgnored: boolean, hasFailure: boolean): Promise<void> {
