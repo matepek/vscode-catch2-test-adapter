@@ -16,6 +16,17 @@ export const resultStyle: Record<TestResult, (s: string) => string> = {
   errored: s => ansi.bold.bgRed(s),
 };
 
+/** the location in the output: ` @ relative/path:line` */
+export const formatLocation = (
+  workspacePath: string,
+  file: string | undefined,
+  line: number | string | undefined,
+): string => {
+  if (!file) return '';
+  const lineSuffix = line !== undefined && line !== '' ? `:${line}` : '';
+  return ansi.dim(` @ ${toWorkspaceRelative(workspacePath, file)}${lineSuffix}`);
+};
+
 export const addOutputForTestRun = (
   testRun: vscode.TestRun,
   runPrefix: string,
@@ -112,13 +123,9 @@ export class TestResultBuilder<T extends AbstractTest = AbstractTest> {
   }
 
   getLocationAtStr(file: string | undefined, line: number | string | undefined, lineIsZeroBased: boolean): string {
-    if (file) {
-      let lineSuffix = '';
-      parseLine(line, l => (lineSuffix = `:${l + (lineIsZeroBased ? 1 : 0)}`));
-      file = toWorkspaceRelative(this.test.exec.shared.workspacePath, file);
-      return ansi.dim(` @ ${file}${lineSuffix}`);
-    }
-    return '';
+    let lineNum: number | undefined = undefined;
+    parseLine(line, l => (lineNum = l + (lineIsZeroBased ? 1 : 0)));
+    return formatLocation(this.test.exec.shared.workspacePath, file, lineNum);
   }
 
   async addDiffMessage(

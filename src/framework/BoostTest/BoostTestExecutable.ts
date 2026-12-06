@@ -10,7 +10,7 @@ import { RunningExecutable } from '../../RunningExecutable';
 import { CancellationFlag } from '../../Util';
 import { TestGroupingConfig } from '../../TestGroupingInterface';
 import { XmlParser, XmlTag, XmlTagProcessor } from '../../util/XmlParser';
-import { addOutputForTestRun, TestResultBuilder } from '../../TestResultBuilder';
+import { addOutputForTestRun, formatLocation, TestResultBuilder } from '../../TestResultBuilder';
 import { TestItemParent } from '../../TestItemManager';
 import { AbstractTest } from '../AbstractTest';
 import { pipeOutputStreams2Parser } from '../../util/ParserInterface';
@@ -187,7 +187,7 @@ export class BoostTestExecutable extends AbstractExecutable<BoostTestTest> {
     let unfinished: TestCaseTagProcessor | undefined = undefined;
 
     const addRunOutput = async (entry: LogEntry): Promise<void> => {
-      const loc = entry.file ? ` @ ${entry.file}${entry.line ? ':' + entry.line : ''}` : '';
+      const loc = formatLocation(executable.shared.workspacePath, entry.file, entry.line);
       addOutputForTestRun(testRun, runInfo.runPrefix, 0, 0, true, `${entry.kind}${loc}:`);
       addOutputForTestRun(testRun, runInfo.runPrefix, 0, 1, true, ...entry.lines());
     };
@@ -301,7 +301,10 @@ class LogEntry {
     const lines = [this.text];
     if (this.context.length) lines.push('Context:', ...this.context.map(c => '  ' + c));
     if (this.checkpoint) {
-      const loc = this.checkpoint.file ? ` @ ${this.checkpoint.file}:${this.checkpoint.line ?? ''}` : '';
+      // no ansi styling: it is part of the TestMessage too
+      const loc = this.checkpoint.file
+        ? ` @ ${this.checkpoint.file}${this.checkpoint.line ? ':' + this.checkpoint.line : ''}`
+        : '';
       lines.push(`Last checkpoint${loc}${this.checkpoint.text ? ': ' + this.checkpoint.text : ''}`);
     }
     return lines;
