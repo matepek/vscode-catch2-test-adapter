@@ -7,7 +7,7 @@ import { GoogleBenchmarkTest } from './GoogleBenchmarkTest';
 import { SharedVarOfExec } from '../SharedVarOfExec';
 import { RunningExecutable } from '../../RunningExecutable';
 import { AbstractTest } from '../AbstractTest';
-import { CancellationFlag } from '../../Util';
+import { CancellationFlag, escapeRegExp } from '../../Util';
 import { TestGroupingConfig } from '../../TestGroupingInterface';
 import { TestResultBuilder } from '../../TestResultBuilder';
 import { Logger } from '../../Logger';
@@ -113,8 +113,9 @@ export class GoogleBenchmarkExecutable extends AbstractExecutable<GoogleBenchmar
     if (childrenToRun === null) {
       // nothing to add, run all
     } else {
-      const testNames = childrenToRun.map(c => c.id);
-      execParams.push(`--benchmark_filter=` + testNames.join('|'));
+      // it is a POSIX extended regex: has to be anchored, otherwise `BM_x/8` would match `BM_x/8192` too
+      const testNames = childrenToRun.map(c => escapeRegExp(c.id));
+      execParams.push(`--benchmark_filter=^(` + testNames.join('|') + `)$`);
     }
     return execParams;
   }

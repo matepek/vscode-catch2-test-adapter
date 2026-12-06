@@ -326,3 +326,10 @@ export function applyRegexpWithSubstitution(regex: RegExp, input: string, replac
   }
   return result;
 }
+
+/**
+ * Escapes the characters which are special in JavaScript and in POSIX extended regular expressions.
+ */
+export function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
