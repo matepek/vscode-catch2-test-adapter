@@ -691,6 +691,7 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
         lastModiTime = lastModiTime ?? (await getModiTime(this.shared.path));
 
         if (this._lastReloadTime === undefined || lastModiTime === undefined || this._lastReloadTime < lastModiTime) {
+          this._sourceFilePathCache.clear(); // the paths might be different in the new build
           const prevTests = this._tests;
           this._tests = new Map();
           this._execItem.clearError();
@@ -1061,9 +1062,22 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
     }
   }
 
-  async findSourceFilePath(file: string | undefined): Promise<string | undefined> {
-    if (typeof file != 'string') return undefined;
+  // the same few files are resolved for every test and every failure, and resolving can mean many fs calls
+  private _sourceFilePathCache = new Map<string, Promise<string>>();
 
+  findSourceFilePath(file: string | undefined): Promise<string | undefined> {
+    if (typeof file != 'string') return Promise.resolve(undefined);
+
+    let resolved = this._sourceFilePathCache.get(file);
+    if (resolved === undefined) {
+      resolved = this._findSourceFilePathUncached(file);
+      this._sourceFilePathCache.set(file, resolved);
+      resolved.catch(() => this._sourceFilePathCache.delete(file));
+    }
+    return resolved;
+  }
+
+  private async _findSourceFilePathUncached(file: string): Promise<string> {
     // normalize before apply resolvedSourceFileMap because it is normalize too
     // this is for better platform independent resolution
     const normalizedFileInput = pathlib.normalize(file);
