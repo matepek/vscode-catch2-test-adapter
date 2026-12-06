@@ -318,12 +318,14 @@ const formatStr = (indent_lvl: number, reindent: boolean, ...strs: string[]) => 
   return strs.map(l => indentPrefix(indent_lvl) + l);
 };
 
-const reindentLines = (lines: string[]): string[] => {
+/** removes the common indentation of the lines */
+export const reindentLines = (lines: string[]): string[] => {
   let indent = 9999;
   lines.forEach(l => {
     let spaces = 0;
     while (spaces < l.length && l[spaces] === ' ') ++spaces;
-    indent = Math.min(indent, spaces);
+    // a blank line would make the common indentation 0
+    if (spaces < l.length) indent = Math.min(indent, spaces);
   });
   const reindented = lines.map(l => l.substring(indent).trimEnd());
   return reindented;
