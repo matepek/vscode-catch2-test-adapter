@@ -12,7 +12,9 @@ export interface BuildProcessChecker {
 
 ///
 
+// listing the processes is not cheap (PowerShell on Windows): the longer a build runs the less often it is checked
 const _checkIntervalMillis = 2000;
+const _maxCheckIntervalMillis = 6000;
 // https://en.wikipedia.org/wiki/List_of_compilers#C++_compilers
 const _defaultPattern =
   /(^|[/\\])(bazel|cmake|make|ninja|cl|c\+\+|ld|clang|clang\+\+|gcc|g\+\+|link|icc|armcc|armclang)(-[^/\\]+)?(\.exe)?$/;
@@ -51,6 +53,7 @@ export abstract class BuildProcessCheckerBase {
 
       p = Promise.resolve()
         .then(async () => {
+          let checkInterval = _checkIntervalMillis;
           while (!this._isShutdown && !token.isCancellationRequested) {
             try {
               const processes = await this._find(patternToUse);
@@ -67,7 +70,8 @@ export abstract class BuildProcessCheckerBase {
               this._log.exceptionS('Finding process', reason);
               return;
             }
-            await promisify(setTimeout)(_checkIntervalMillis);
+            await promisify(setTimeout)(checkInterval);
+            checkInterval = Math.min(_maxCheckIntervalMillis, checkInterval * 1.5);
           }
         })
         .finally(() => {
