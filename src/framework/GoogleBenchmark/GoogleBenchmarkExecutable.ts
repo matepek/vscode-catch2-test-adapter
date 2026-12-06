@@ -8,6 +8,7 @@ import { SharedVarOfExec } from '../SharedVarOfExec';
 import { RunningExecutable } from '../../RunningExecutable';
 import { AbstractTest } from '../AbstractTest';
 import { CancellationFlag, escapeRegExp } from '../../Util';
+import { JsonArrayItemScanner } from '../../util/JsonArrayItemScanner';
 import { TestGroupingConfig } from '../../TestGroupingInterface';
 import { TestResultBuilder } from '../../TestResultBuilder';
 import { Logger } from '../../Logger';
@@ -145,63 +146,39 @@ export class GoogleBenchmarkExecutable extends AbstractExecutable<GoogleBenchmar
 
     const data = new (class {
       sequentialProcessP = Promise.resolve();
-      context: Record<string, unknown> | undefined = undefined;
-      benchmarksJson = '';
-      lastProcessedBenchmarkIndex = -1;
+      readonly scanner = new JsonArrayItemScanner('benchmarks');
     })();
 
     const processChunk = async (chunk: string): Promise<void> => {
-      data.benchmarksJson = data.benchmarksJson + chunk;
+      for (const item of data.scanner.write(chunk)) {
+        if (runInfo.cancellationToken.isCancellationRequested) return;
 
-      if (data.context === undefined) {
-        const benchmarkStartIndex = data.benchmarksJson.indexOf('"benchmarks"');
-        if (benchmarkStartIndex !== -1) {
-          const contextJson = data.benchmarksJson.substring(0, benchmarkStartIndex) + '"colonfixer": null }';
-          try {
-            data.context = JSON.parse(contextJson)['context'];
-            data.benchmarksJson = '{' + data.benchmarksJson.substring(benchmarkStartIndex);
-          } catch (e) {
-            this.shared.log.errorS("couldn't parse context", e, data.benchmarksJson);
-            throw e;
-          }
+        let benchmark: Record<string, unknown>;
+        try {
+          benchmark = JSON.parse(item);
+        } catch (e) {
+          this.shared.log.exceptionS(e, item);
+          continue;
+        }
+
+        if (typeof benchmark['name'] != 'string') {
+          this.shared.log.errorS('missing benchmark[name]', benchmark);
+          continue;
+        }
+
+        const testName = benchmark['name'];
+        let test = this._getTest(testName);
+
+        if (!test) {
+          this.shared.log.info('Test not found in children', testName);
+          test = await this._createAndAddTest(testName);
+          unexpectedTests.push(test);
         } else {
-          return;
+          expectedToRunAndFoundTests.push(test);
         }
-      }
 
-      const finished = data.benchmarksJson.match(/\]\s*\}\s*$/) !== null;
-      const benchmarksJson = data.benchmarksJson + (finished ? '' : ']}');
-      try {
-        const benchmarks = JSON.parse(benchmarksJson)['benchmarks'] as Record<string, unknown>[];
-
-        for (let i = data.lastProcessedBenchmarkIndex + 1; i < benchmarks.length; ++i) {
-          if (runInfo.cancellationToken.isCancellationRequested) return;
-
-          const benchmark = benchmarks[i];
-
-          if (typeof benchmark['name'] != 'string') {
-            this.shared.log.errorS('missing benchamrk[name]', benchmark);
-            continue;
-          }
-
-          const testName = benchmark['name'];
-          let test = this._getTest(testName);
-
-          if (!test) {
-            this.shared.log.info('Test not found in children', testName);
-            test = await this._createAndAddTest(testName);
-            unexpectedTests.push(test);
-          } else {
-            expectedToRunAndFoundTests.push(test);
-          }
-
-          const builder = new TestResultBuilder(test, testRun, runInfo.runPrefix, true);
-          parseAndProcessTestCase(this.shared.log, builder, benchmark);
-
-          data.lastProcessedBenchmarkIndex = i;
-        }
-      } catch (e) {
-        this.shared.log.errorS('parinsg error', e, benchmarksJson, finished);
+        const builder = new TestResultBuilder(test, testRun, runInfo.runPrefix, true);
+        parseAndProcessTestCase(this.shared.log, builder, benchmark);
       }
     };
 
