@@ -1,6 +1,7 @@
 import * as assert from 'assert';
+import * as path from 'path';
 
-import { errorToString, escapeRegExp } from '../src/Util';
+import { errorToString, escapeRegExp, toWorkspaceRelative } from '../src/Util';
 
 ///
 
@@ -26,6 +27,16 @@ describe('Util', function () {
         'Error: One of the tasks has failed.\nCaused by: Error: Task "build" has returned with 2',
       );
       assert.strictEqual(errorToString('plain'), 'plain');
+    });
+  });
+
+  describe('toWorkspaceRelative', function () {
+    it('makes the paths inside of the workspace relative', function () {
+      const ws = path.resolve('/w/proj');
+      assert.strictEqual(toWorkspaceRelative(ws, path.join(ws, 'src', 'a.cpp')), path.join('src', 'a.cpp'));
+      assert.strictEqual(toWorkspaceRelative(ws, path.resolve('/w/projX/a.cpp')), path.resolve('/w/projX/a.cpp'));
+      assert.strictEqual(toWorkspaceRelative(ws, path.resolve('/other/a.cpp')), path.resolve('/other/a.cpp'));
+      assert.strictEqual(toWorkspaceRelative(ws, ws), ws);
     });
   });
 });

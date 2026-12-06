@@ -5,7 +5,7 @@ import { ChildProcessWithoutNullStreams } from './util/FSWrapper';
 import { AbstractTest } from './framework/AbstractTest';
 import { Logger } from './Logger';
 import { promisify } from 'util';
-import { CancellationToken, generateId } from './Util';
+import { CancellationToken, generateId, toWorkspaceRelative } from './Util';
 import { SpawnBuilder } from './Spawner';
 import { assert } from './util/DevelopmentHelper';
 import { SharedVarOfExec } from './framework/SharedVarOfExec';
@@ -106,10 +106,7 @@ export class RunningExecutable {
     readonly shared: SharedVarOfExec,
   ) {
     this.runPrefix = this.process.pid ? ansi.dim(`#${this.process.pid}│ `) : ansi.dim(`$${generateId()}│ `);
-    const wp = this.shared.workspacePath + '/';
-    if (this.process.spawnfile.startsWith(wp)) {
-      this.spawnfile = this.process.spawnfile.substring(wp.length);
-    } else this.spawnfile = this.process.spawnfile;
+    this.spawnfile = toWorkspaceRelative(this.shared.workspacePath, this.process.spawnfile);
 
     const disp = cancellationToken.onCancellationRequested(() => this.killProcess());
 

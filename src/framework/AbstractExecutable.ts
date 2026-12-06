@@ -39,7 +39,7 @@ import { TestResultBuilder } from '../TestResultBuilder';
 import { debugBreak } from '../util/DevelopmentHelper';
 import { SpawnBuilder } from '../Spawner';
 import { SharedTestTags } from './SharedTestTags';
-import { Disposable, errorToString } from '../Util';
+import { Disposable, errorToString, toWorkspaceRelative } from '../Util';
 import { FilePathResolver, TestItemParent } from '../TestItemManager';
 import { Logger } from '../Logger';
 import { TestRunData } from '../TestRunData';
@@ -629,10 +629,7 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
     const execParams = await this._getRunParams(tests);
     const execEnvs = this.shared.options.customEnv;
     const pathForExecution = await this._getPathForExecution();
-    const wp = this.shared.workspacePath + '/';
-    const pathForExecutionRelative = path.normalize(
-      pathForExecution.startsWith(wp) ? pathForExecution.substring(wp.length) : pathForExecution,
-    );
+    const pathForExecutionRelative = path.normalize(toWorkspaceRelative(this.shared.workspacePath, pathForExecution));
     // TODO: spawner
     if (process.platform === 'win32') {
       return (

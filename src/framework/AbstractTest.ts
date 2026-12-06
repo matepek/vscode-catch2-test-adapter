@@ -45,7 +45,7 @@ export abstract class AbstractTest {
   }
 
   get file(): string | undefined {
-    return this._item.uri?.path;
+    return this._item.uri?.fsPath; // not `path`: that is `/c:/...` on Windows
   }
 
   get line(): string | undefined {

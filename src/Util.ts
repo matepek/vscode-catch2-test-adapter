@@ -345,3 +345,11 @@ export function errorToString(e: unknown): string {
   }
   return str;
 }
+
+/**
+ * @returns the path relative to the workspace if it is inside of it, otherwise the original path
+ */
+export function toWorkspaceRelative(workspacePath: string, path: string): string {
+  const rel = pathlib.relative(workspacePath, path);
+  return rel && !rel.startsWith('..') && !pathlib.isAbsolute(rel) ? rel : path;
+}

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as ansi from 'ansi-colors';
 
-import { parseLine } from './Util';
+import { parseLine, toWorkspaceRelative } from './Util';
 import { AbstractTest, SubTest } from './framework/AbstractTest';
 import { debugBreak } from './util/DevelopmentHelper';
 import { Logger } from './Logger';
@@ -115,10 +115,7 @@ export class TestResultBuilder<T extends AbstractTest = AbstractTest> {
     if (file) {
       let lineSuffix = '';
       parseLine(line, l => (lineSuffix = `:${l + (lineIsZeroBased ? 1 : 0)}`));
-      const wp = this.test.exec.shared.workspacePath + '/';
-      if (file.startsWith(wp)) {
-        file = file.substring(wp.length);
-      }
+      file = toWorkspaceRelative(this.test.exec.shared.workspacePath, file);
       return ansi.dim(` @ ${file}${lineSuffix}`);
     }
     return '';
