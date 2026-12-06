@@ -6,7 +6,7 @@ import os from 'node:os';
 import zlib from 'node:zlib';
 import { promisify } from 'node:util';
 import { Log } from 'vscode-test-adapter-util';
-import { create_advanced_activate, execute, markAsErroredFromError, warnUser } from './common';
+import { create_advanced_activate, execute, forEachConcurrently, markAsErroredFromError, warnUser } from './common';
 
 const gunzip = promisify(zlib.gunzip);
 
@@ -165,8 +165,8 @@ class GcovTestMateTestRunHandler implements TMA.TestMateTestRunHandler {
     return await vscode.workspace.findFiles(new vscode.RelativePattern(this.workspaceFolder, '**/*.gcda'), null);
   }
 
-  async cleanupGcda() {
-    const gcdaFiles = await this.getGcdaPath();
+  async cleanupGcda(gcdaFiles?: vscode.Uri[]) {
+    gcdaFiles = gcdaFiles ?? (await this.getGcdaPath());
     await Promise.all(
       gcdaFiles.map(f =>
         fs.unlink(f.fsPath).catch(e => {
@@ -214,14 +214,18 @@ class GcovTestMateTestRunHandler implements TMA.TestMateTestRunHandler {
       this.markAllTestsAsErrored('gcov.finalise:', e);
     } finally {
       await this.data.dispose();
-      await this.cleanupGcda();
+      // the test run has finished: no new .gcda can appear, no need to search the workspace again
+      await this.cleanupGcda(this.foundGcdaFiles);
     }
   }
+
+  private foundGcdaFiles: vscode.Uri[] | undefined = undefined;
 
   async finaliseInner(progress: vscode.Progress<{ message?: string; increment?: number }>): Promise<void> {
     if (!this.data) throw new Error('assert:data');
 
     const gcdaFiles = await this.getGcdaPath();
+    this.foundGcdaFiles = gcdaFiles;
 
     if (gcdaFiles.length === 0) {
       this.warnUser('No .gcda files found. Ensure code is compiled with --coverage and executed successfully.', '');
@@ -231,8 +235,11 @@ class GcovTestMateTestRunHandler implements TMA.TestMateTestRunHandler {
     progress.report({ message: 'gcov' });
     const fileCoverageMap = new Map<string, AggregatedFileCoverage>();
 
-    // Sequential process execution prevents OS EMFILE limits
-    for (const file of gcdaFiles) {
+    // one gcov process per .gcda: a bounded number of them at the same time to avoid OS EMFILE limits
+    // (`--preserve-paths` makes the output file names unique)
+    const concurrency = os.availableParallelism();
+    const tmpDirPath = this.data.tmpDir.path;
+    await forEachConcurrently(gcdaFiles, concurrency, async file => {
       if (this.testRun.token.isCancellationRequested) return;
 
       try {
@@ -243,22 +250,23 @@ class GcovTestMateTestRunHandler implements TMA.TestMateTestRunHandler {
             '--json-format',
             file.fsPath,
           ],
-          this.data.tmpDir.path,
+          tmpDirPath,
           this.testRun.token,
         );
         if (gcovStderr.trim()) this.warnUser(`gcov reported problems for ${file.fsPath}.`, gcovStderr.trim());
       } catch (e) {
         this.markAllTestsAsErrored(`Failed to execute gcov on ${file.fsPath}`, e);
       }
-    }
+    });
+    if (this.testRun.token.isCancellationRequested) return;
 
     const gcovOutputFiles = await fs.readdir(this.data.tmpDir.path);
     const jsonGzFiles = gcovOutputFiles.filter(f => f.endsWith('.gcov.json.gz'));
 
     progress.report({ message: 'aggregating' });
 
-    // Execute decompression and parsing concurrently mapping over all generated files
-    const parsePromises = jsonGzFiles.map(async gzFile => {
+    // decompression and parsing: bounded, because every file is kept in memory while it is processed
+    await forEachConcurrently(jsonGzFiles, concurrency, async gzFile => {
       if (this.testRun.token.isCancellationRequested) return;
       const filePath = pathlib.join(this.data!.tmpDir.path, gzFile);
 
@@ -309,7 +317,6 @@ class GcovTestMateTestRunHandler implements TMA.TestMateTestRunHandler {
       }
     });
 
-    await Promise.all(parsePromises);
     if (this.testRun.token.isCancellationRequested) return;
 
     progress.report({ message: 'reporting' });

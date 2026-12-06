@@ -166,3 +166,16 @@ export function warnUser(testRun: TMA.TestMateTestRun, log: Log, message: string
   testRun.appendOutput(ansi.yellow(`Warning: ${message} Coverage may be partial.`) + '\r\n');
   if (details) testRun.appendOutput(details.replace(/\r?\n/g, '\r\n') + '\r\n');
 }
+
+/** runs `fn` for the items with at most `limit` of them at the same time, in the order of the items */
+export async function forEachConcurrently<T>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T) => Promise<void>,
+): Promise<void> {
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < items.length) await fn(items[next++]);
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, worker));
+}
