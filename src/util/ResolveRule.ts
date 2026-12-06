@@ -161,7 +161,7 @@ export async function resolveVariablesAsync<T>(value: T, varValue: readonly Reso
                 }
               }
               throw Error(
-                `resolveVariablesAsync: coudn't flat-resolve because ${typeof parent} != ${typeof ruleV} for ${s}`,
+                `resolveVariablesAsync: couldn't flat-resolve because ${typeof parent} != ${typeof ruleV} for ${s}`,
               );
             } else {
               return ruleV;

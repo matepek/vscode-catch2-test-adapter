@@ -478,7 +478,7 @@ export class ConfigOfExecGroup implements vscode.Disposable {
           const resolvedPath = await this._pathProcessor(ew.path, varToValue);
           const resolvedArgs = await this._resolveVariables(ew.args, false, varToValue);
           spawnerForExecution = new SpawnWithExecutor(resolvedPath.resolved.absPath, resolvedArgs);
-          this._shared.log.info('executionWrapper was specified', 'excecution', resolvedPath, resolvedArgs);
+          this._shared.log.info('executionWrapper was specified', 'execution', resolvedPath, resolvedArgs);
         } else if (this._executionWrapper['test-execution'] === false) {
           spawnerForExecution = defaultSpawner;
         }

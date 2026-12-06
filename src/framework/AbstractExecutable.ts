@@ -387,7 +387,7 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
           this.log.debug('groupBySplittedTestName', splitBy, parts);
           testName = parts.pop();
           if (testName === undefined) {
-            throw Error(`assert, we always shou.ld have at least 1 part`);
+            throw Error(`assert, we always should have at least 1 part`);
           }
           for (const partAsLabel of parts) {
             itemOfLevel = await this._resolveAndGetOrCreateChildGroup(
@@ -569,7 +569,7 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
           test.item,
           new vscode.TestMessage(
             new vscode.MarkdownString(
-              `Test name "\`${test.id}\`" exceeds lenght limit "\`${this.shared.testNameLengthLimit}\`".\n\nCheck "\`testMate.cpp.test.testNameLengthLimit\`" in settings for more information.`,
+              `Test name "\`${test.id}\`" exceeds length limit "\`${this.shared.testNameLengthLimit}\`".\n\nCheck "\`testMate.cpp.test.testNameLengthLimit\`" in settings for more information.`,
             ),
           ),
         );

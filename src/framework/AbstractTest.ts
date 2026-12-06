@@ -56,7 +56,7 @@ export abstract class AbstractTest {
     const oldItem = this._item;
     this._item = await this.exec.shared.testController.update(this._item, file, line, this.exec, null, null, null);
     if (oldItem !== this._item) {
-      this.exec.log.info('TestItem locaction has been updated', {
+      this.exec.log.info('TestItem location has been updated', {
         old: oldItem.uri?.path,
         current: this._item.uri?.path,
       });

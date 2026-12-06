@@ -73,7 +73,7 @@ export class GoogleBenchmarkExecutable extends AbstractExecutable<GoogleBenchmar
           return await this._reloadFromString(str, cancellationFlag);
         }
       } catch (e) {
-        this.shared.log.info('coudnt use cache', e);
+        this.shared.log.info("couldn't use cache", e);
       }
     }
 
@@ -98,7 +98,7 @@ export class GoogleBenchmarkExecutable extends AbstractExecutable<GoogleBenchmar
 
         if (this.shared.enabledTestListCaching) {
           promisify(fs.writeFile)(cacheFile, listOutput.stdout).catch(err =>
-            this.shared.log.warn('couldnt write cache file:', err),
+            this.shared.log.warn("couldn't write cache file:", err),
           );
         }
 

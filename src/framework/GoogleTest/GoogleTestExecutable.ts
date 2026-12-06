@@ -180,7 +180,7 @@ export class GoogleTestExecutable extends AbstractExecutable<GoogleTestTest> {
           return await this._reloadFromXml(xmlStream, cancellationToken);
         }
       } catch (e) {
-        this.shared.log.info('coudnt use cache', e);
+        this.shared.log.info("couldn't use cache", e);
       }
     }
 
@@ -215,7 +215,7 @@ export class GoogleTestExecutable extends AbstractExecutable<GoogleTestTest> {
         return true;
       } else {
         this.shared.log.warn(
-          "Couldn't parse output file. Possibly it is an older version of Google Test framework, NAVIGATION MIGHT WON'T WORK.",
+          "Couldn't parse output file. Possibly it is an older version of Google Test framework, NAVIGATION MIGHT NOT WORK.",
         );
 
         return false;

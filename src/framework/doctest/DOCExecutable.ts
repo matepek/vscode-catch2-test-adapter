@@ -111,7 +111,7 @@ export class DOCExecutable extends AbstractExecutable<DOCTest> {
           return await this._reloadFromXml(content, cancellationFlag);
         }
       } catch (e) {
-        this.shared.log.warn('coudnt use cache', e);
+        this.shared.log.warn("couldn't use cache", e);
       }
     }
 
@@ -147,7 +147,7 @@ export class DOCExecutable extends AbstractExecutable<DOCTest> {
 
     if (this.shared.enabledTestListCaching) {
       promisify(fs.writeFile)(cacheFile, docTestListOutput.stdout).catch(err =>
-        this.shared.log.warn('couldnt write cache file:', err),
+        this.shared.log.warn("couldn't write cache file:", err),
       );
     }
 

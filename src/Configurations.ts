@@ -476,7 +476,7 @@ export class Configurations {
           return [createExecutableConfigFromPattern(simple)];
         }
       } else {
-        this._log.warn('test.executables should be an string or undefined', simple);
+        this._log.warn('test.executables should be a string or undefined', simple);
         throw Error(
           "`testMate.cpp.test.executables` couldn't be recognised. It should be a string. For fine-tuning use `testMate.cpp.test.advancedExecutables`.",
         );

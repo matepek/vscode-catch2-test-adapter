@@ -84,7 +84,7 @@ export class CppUTestExecutable extends AbstractExecutable<CppUTestTest> {
           return await this._reloadFromString(str, cancellationFlag);
         }
       } catch (e) {
-        this.shared.log.info('coudnt use cache', e);
+        this.shared.log.info("couldn't use cache", e);
       }
     }
 
@@ -109,7 +109,7 @@ export class CppUTestExecutable extends AbstractExecutable<CppUTestTest> {
 
         if (this.shared.enabledTestListCaching) {
           promisify(fs.writeFile)(cacheFile, listOutput.stdout).catch(err =>
-            this.shared.log.warn('couldnt write cache file:', err),
+            this.shared.log.warn("couldn't write cache file:", err),
           );
         }
 

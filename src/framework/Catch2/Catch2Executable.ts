@@ -84,7 +84,7 @@ export class Catch2Executable extends AbstractExecutable<Catch2Test> {
           [
             '⚠️ Probably too long test name or the test name starts with space characters!',
             '🛠 - Try to define `CATCH_CONFIG_CONSOLE_WIDTH 300` before `catch2.hpp` is included.',
-            '🛠 - Remove whitespace characters from the beggining of test "' + lines[i].substring(2) + '"',
+            '🛠 - Remove whitespace characters from the beginning of test "' + lines[i].substring(2) + '"',
           ].join('\n'),
         );
 
@@ -229,7 +229,7 @@ export class Catch2Executable extends AbstractExecutable<Catch2Test> {
           return;
         }
       } catch (e) {
-        this.shared.log.warn('coudnt use cache', e);
+        this.shared.log.warn("couldn't use cache", e);
       }
     }
 

@@ -80,7 +80,7 @@ export class BoostTestExecutable extends AbstractExecutable<BoostTestTest> {
           return await this._reloadFromDot(content, cancellationFlag);
         }
       } catch (e) {
-        this.shared.log.warn('coudnt use cache', e);
+        this.shared.log.warn("couldn't use cache", e);
       }
     }
 
@@ -118,7 +118,7 @@ export class BoostTestExecutable extends AbstractExecutable<BoostTestTest> {
     const result = await this._reloadFromDot(dot, cancellationFlag);
 
     if (this.shared.enabledTestListCaching) {
-      promisify(fs.writeFile)(cacheFile, dot).catch(err => this.shared.log.warn('couldnt write cache file:', err));
+      promisify(fs.writeFile)(cacheFile, dot).catch(err => this.shared.log.warn("couldn't write cache file:", err));
     }
 
     return result;
