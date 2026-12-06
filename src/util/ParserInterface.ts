@@ -25,12 +25,13 @@ export const pipeOutputStreams2Parser = async (
   const stdoutClosed = new Promise<void>(resolve => stdout.once('close', resolve));
   const stderrClosed = stderr ? new Promise<void>(resolve => stderr.once('close', resolve)) : Promise.resolve();
 
-  stdout.on('data', (chunk: Uint8Array) => parser.write(chunk.toLocaleString()));
+  // decoding the chunks one by one would break the multibyte characters which are split between chunks
+  stdout.setEncoding('utf8');
+  stdout.on('data', (chunk: string) => parser.write(chunk));
 
   if (stderr) {
-    stderr.on('data', (chunk: Uint8Array) => {
-      const c = chunk.toLocaleString();
-
+    stderr.setEncoding('utf8');
+    stderr.on('data', (c: string) => {
       parser.writeStdErr(c).then(hasHandled => {
         if (!hasHandled && unhandlerStdErrHandler) unhandlerStdErrHandler(c);
       });
@@ -54,9 +55,13 @@ export const pipeOutputStreams2String = async (
   const stdoutBuffer: string[] = [];
   const stderrBuffer: string[] = [];
 
-  stdout.on('data', (chunk: Uint8Array) => stdoutBuffer.push(chunk.toLocaleString()));
+  stdout.setEncoding('utf8');
+  stdout.on('data', (chunk: string) => stdoutBuffer.push(chunk));
 
-  if (stderr) stderr.on('data', (chunk: Uint8Array) => stderrBuffer.push(chunk.toLocaleString()));
+  if (stderr) {
+    stderr.setEncoding('utf8');
+    stderr.on('data', (chunk: string) => stderrBuffer.push(chunk));
+  }
 
   await stderrClosed;
   await stdoutClosed;

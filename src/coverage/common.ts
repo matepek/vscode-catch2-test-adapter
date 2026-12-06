@@ -16,8 +16,10 @@ export const execute = async (
   const stdout: string[] = [];
   const stderr: string[] = [];
 
-  proc.stdout.on('data', o => stdout.push(o.toString('utf8')));
-  proc.stderr.on('data', o => stderr.push(o.toString('utf8')));
+  proc.stdout.setEncoding('utf8');
+  proc.stderr.setEncoding('utf8');
+  proc.stdout.on('data', (o: string) => stdout.push(o));
+  proc.stderr.on('data', (o: string) => stderr.push(o));
 
   let cancelSubscription: vscode.Disposable | undefined;
   const closeP = new Promise<void>((res, rej) => {

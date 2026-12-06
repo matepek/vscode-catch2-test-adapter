@@ -67,6 +67,10 @@ export class DefaultSpawner implements Spawner {
 
       ret.pid = command.pid || -42;
 
+      // decoding the chunks one by one would break the multibyte characters which are split between chunks
+      command.stdout.setEncoding('utf8');
+      command.stderr.setEncoding('utf8');
+
       command.stdout.on('data', function (data) {
         ret.stdout += data;
         ret.output[1] = ret.stdout;

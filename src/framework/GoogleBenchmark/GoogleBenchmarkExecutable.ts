@@ -205,14 +205,14 @@ export class GoogleBenchmarkExecutable extends AbstractExecutable<GoogleBenchmar
       }
     };
 
-    runInfo.process.stdout.on('data', (chunk: Uint8Array) => {
+    runInfo.process.stdout.setEncoding('utf8');
+    runInfo.process.stderr.setEncoding('utf8');
+    runInfo.process.stdout.on('data', (chunk: string) => {
       data.sequentialProcessP = data.sequentialProcessP
-        .then(() => processChunk(chunk.toLocaleString()))
+        .then(() => processChunk(chunk))
         .catch(e => this.shared.log.exceptionS(e));
     });
-    runInfo.process.stderr.on('data', (chunk: Uint8Array) =>
-      this.processStdErr(testRun, runInfo.runPrefix, chunk.toLocaleString()),
-    );
+    runInfo.process.stderr.on('data', (chunk: string) => this.processStdErr(testRun, runInfo.runPrefix, chunk));
 
     await runInfo.result;
     await data.sequentialProcessP; // the last chunks might still be under processing
