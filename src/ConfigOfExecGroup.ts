@@ -687,7 +687,8 @@ export class ConfigOfExecGroup implements vscode.Disposable {
   }
 
   public sendRetireAllExecutables(): void {
-    this._shared.sendRetireEvent(this._executables.values());
+    // has to be an array: an iterator would be consumed by the first listener
+    this._shared.sendRetireEvent([...this._executables.values()]);
   }
 }
 
