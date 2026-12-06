@@ -51,7 +51,9 @@ export class GoogleBenchmarkExecutable extends AbstractExecutable<GoogleBenchmar
       undefined,
       (parent: TestItemParent, testName: string | undefined) =>
         new GoogleBenchmarkTest(this, parent, testId, testName ?? testId, this.shared.failIfExceedsLimitNs),
-      (test: GoogleBenchmarkTest) => test.update2(this.shared.failIfExceedsLimitNs),
+      (test: GoogleBenchmarkTest) => {
+        test.update2(this.shared.failIfExceedsLimitNs);
+      },
     );
   };
 

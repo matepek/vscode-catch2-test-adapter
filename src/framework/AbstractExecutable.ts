@@ -221,7 +221,7 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
     tags: string[], // in case of google test it is the TestCase
     _description: string | undefined, // currently we don't use it for subtree creation
     createTest: (parent: TestItemParent, testName: string | undefined) => TestT,
-    updateTest: (test: TestT) => void,
+    updateTest: (test: TestT) => Promise<void> | void,
   ): Promise<TestT> {
     this.shared.log.info('testGrouping', { testId, resolvedFile, tags, testGrouping });
 
@@ -466,7 +466,7 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
     if (found) {
       const test = this.shared.testController.mapToTest(found) as TestT;
       if (!test) throw Error('missing test for item');
-      updateTest(test);
+      await updateTest(test);
       this._addTest(test.id, test);
       return test;
     } else {

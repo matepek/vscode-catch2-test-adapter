@@ -46,11 +46,11 @@ export class BoostTestTest extends AbstractTest {
     labels: string[],
     expectedFailures: number,
     timeoutSec: number | undefined,
-  ): void {
+  ): Promise<void> {
     this._expectedFailures = expectedFailures;
     this._timeoutSec = timeoutSec;
     const description = BoostTestTest.calcBoostDescription(labels, expectedFailures, timeoutSec);
-    super.update(this.label, file, line, !enabled, description, labels);
+    return super.update(this.label, file, line, !enabled, description, labels);
   }
 
   private static calcBoostDescription(

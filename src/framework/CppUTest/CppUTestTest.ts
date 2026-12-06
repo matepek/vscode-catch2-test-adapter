@@ -29,8 +29,8 @@ export class CppUTestTest extends AbstractTest {
     );
   }
 
-  update2(label: string, isSkipped: boolean, file: string | undefined, line: string | undefined): void {
-    this.update(label, file, line, isSkipped, undefined, [this.group]).catch(e => this.log.exceptionS(e));
+  update2(label: string, isSkipped: boolean, file: string | undefined, line: string | undefined): Promise<void> {
+    return this.update(label, file, line, isSkipped, undefined, [this.group]);
   }
 
   // CppUTest allows the same test name in multiple groups (`SameNameA.same` and `SameNameB.same`),

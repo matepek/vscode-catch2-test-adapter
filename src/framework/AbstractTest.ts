@@ -77,7 +77,16 @@ export abstract class AbstractTest {
       tagsCalculated = this._calcTags();
     }
 
-    this.exec.shared.testController.update(this._item, file, line, this.exec, label, description, tagsCalculated);
+    // it can be replaced by a new item, for example if the file has changed
+    this._item = await this.exec.shared.testController.update(
+      this._item,
+      file,
+      line,
+      this.exec,
+      label,
+      description,
+      tagsCalculated,
+    );
 
     if (skipped !== null && this._skipped !== skipped) {
       this._skipped = skipped;
@@ -178,7 +187,7 @@ export abstract class AbstractTest {
       const found = this._subTests.get(id);
 
       if (found) {
-        found.updateSub(label, resolvedFile, line);
+        await found.updateSub(label, resolvedFile, line);
         return found;
       }
     } else {
@@ -261,8 +270,8 @@ export class SubTest extends AbstractTest {
     );
   }
 
-  updateSub(label: string | undefined, file: string | undefined, line: string | undefined): void {
-    super.update(label ? '⤷ ' + label : null, file, line, null, null, null);
+  updateSub(label: string | undefined, file: string | undefined, line: string | undefined): Promise<void> {
+    return super.update(label ? '⤷ ' + label : null, file, line, null, null, null);
   }
 
   override async getOrCreateSubTest(

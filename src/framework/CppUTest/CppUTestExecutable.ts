@@ -171,7 +171,7 @@ export class CppUTestExecutable extends AbstractExecutable<CppUTestTest> {
         } else {
           expectedToRunAndFoundTests.push(test);
           // `-ln` cannot report which tests are `IGNORE_TEST`, only the run output can.
-          if (isIgnored && !test.skipped) test.update2(test.label, true, test.file, test.line);
+          if (isIgnored && !test.skipped) await test.update2(test.label, true, test.file, test.line);
         }
 
         const builder = new TestResultBuilder(test, testRun, runInfo.runPrefix, true);

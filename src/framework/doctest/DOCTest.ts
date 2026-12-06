@@ -37,9 +37,9 @@ export class DOCTest extends AbstractTest {
     tags: string[],
     skipped: boolean,
     description: string | undefined,
-  ): void {
+  ): Promise<void> {
     const calcDescription = AbstractTest.calcDescription(tags, undefined, undefined, description);
-    super.update(this.label, file, line, skipped, calcDescription, tags);
+    return super.update(this.label, file, line, skipped, calcDescription, tags);
   }
 
   getEscapedTestName(): string {

@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Catch2: `discovery.testListCaching` never worked: the cache file was always written empty, and even with a valid cache the executable was listed again.
 - Catch2 and Google Test: a test listing which hung (or for Catch2 wrote a lot to stderr) blocked the discovery and every test run until VS Code was reloaded. Now it is killed after 30 seconds, as for the other frameworks.
 - Continuous run was not triggered when a `dependsOn` file or a setting like `test.randomGeneratorSeed` changed.
+- A test moved to another source file kept a detached item after reload: its results and new sections didn't show up in the Test Explorer.
 - After a failed test list reload (for example the executable was busy or listing timed out) the executable stopped reloading or its tests could become stale.
 
 ## [4.27.2]

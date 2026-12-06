@@ -37,8 +37,8 @@ export class GoogleTestTest extends AbstractTest {
     line: string | undefined,
     typeParam: string | undefined,
     valueParam: string | undefined,
-  ): void {
-    this.update(
+  ): Promise<void> {
+    return this.update(
       testName,
       file,
       line,

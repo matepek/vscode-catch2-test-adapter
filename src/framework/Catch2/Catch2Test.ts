@@ -56,9 +56,14 @@ export class Catch2Test extends AbstractTest {
     );
   }
 
-  update2(file: string | undefined, line: string | undefined, tags: string[], description: string | undefined): void {
+  update2(
+    file: string | undefined,
+    line: string | undefined,
+    tags: string[],
+    description: string | undefined,
+  ): Promise<void> {
     const calcDescription = AbstractTest.calcDescription(tags, undefined, undefined, description);
-    super.update(
+    return super.update(
       this.label,
       file,
       line,

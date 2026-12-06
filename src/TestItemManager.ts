@@ -113,7 +113,7 @@ export class TestItemManager {
         item.parent,
         item.id,
         label !== null ? label : item.label,
-        file,
+        resolvedFile,
         line,
         this.mapToTest(item),
       );
