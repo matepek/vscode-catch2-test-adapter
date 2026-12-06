@@ -34,7 +34,7 @@ import {
   GroupByLabel,
   GroupBySplittedTestName,
 } from '../TestGroupingInterface';
-import { isSpawnBusyError } from '../util/FSWrapper';
+import { ChildProcessWithoutNullStreams, isSpawnBusyError } from '../util/FSWrapper';
 import { TestResultBuilder } from '../TestResultBuilder';
 import { debugBreak } from '../util/DevelopmentHelper';
 import { SpawnBuilder } from '../Spawner';
@@ -585,6 +585,34 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
   }
 
   protected abstract _reloadChildren(cancellationToken: CancellationToken): Promise<void>;
+
+  /** the same as the listing timeout of the frameworks which use `spawnAsync` */
+  protected static readonly _listingTimeoutMs = 30000;
+
+  /**
+   * Waits for `work` which processes the output of a listing `process`, and kills the process if it hangs:
+   * otherwise it would hold the reload lock and a slot of the task pool forever.
+   */
+  protected async _awaitListing<T>(process: ChildProcessWithoutNullStreams, work: Promise<T>): Promise<T> {
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      this.shared.log.warn('test listing has timed out, killing it', this.shared.path);
+      process.kill();
+      setTimeout(() => {
+        if (process.exitCode === null && process.signalCode === null) process.kill('SIGKILL');
+      }, 5000);
+    }, AbstractExecutable._listingTimeoutMs);
+
+    try {
+      const result = await work;
+      // the output is partial: it shouldn't be used as the test list
+      if (timedOut) throw Error(`Test listing has timed out after ${AbstractExecutable._listingTimeoutMs / 1000}s`);
+      return result;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   protected abstract _getRunParamsInner(childrenToRun: readonly Readonly<AbstractTest>[] | null): string[];
 

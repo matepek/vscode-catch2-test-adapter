@@ -252,9 +252,18 @@ export class Catch2Executable extends AbstractExecutable<Catch2Test> {
     if (this.shared.enabledTestListCaching)
       catch2TestListingProcess.stdout.on('data', (chunk: Buffer | string) => stdoutChunks.push(Buffer.from(chunk)));
 
-    if (this._catch2Version && this._catch2Version.major >= 3)
-      await this._reloadFromXml(catch2TestListingProcess.stdout, cancellationFlag);
-    else await this._reloadFromString(catch2TestListingProcess.stdout, cancellationFlag);
+    // stderr has to be consumed: otherwise the process blocks when the pipe is full
+    const stderrP = pipeOutputStreams2String(catch2TestListingProcess.stderr, undefined);
+
+    await this._awaitListing(
+      catch2TestListingProcess,
+      this._catch2Version && this._catch2Version.major >= 3
+        ? this._reloadFromXml(catch2TestListingProcess.stdout, cancellationFlag)
+        : this._reloadFromString(catch2TestListingProcess.stdout, cancellationFlag),
+    );
+
+    const [stderr] = await stderrP;
+    if (stderr) this.shared.log.info('test listing has written to stderr', this.shared.path, stderr);
 
     if (this.shared.enabledTestListCaching) {
       await fs.promises.writeFile(cacheFile, Buffer.concat(stdoutChunks)).catch((err: Error) => {

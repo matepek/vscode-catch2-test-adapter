@@ -222,9 +222,9 @@ export class GoogleTestExecutable extends AbstractExecutable<GoogleTestTest> {
     };
 
     try {
-      const [stdout, stderr] = await pipeOutputStreams2String(
-        googleTestListProcess.stdout,
-        googleTestListProcess.stderr,
+      const [stdout, stderr] = await this._awaitListing(
+        googleTestListProcess,
+        pipeOutputStreams2String(googleTestListProcess.stdout, googleTestListProcess.stderr),
       );
       const loadedFromFile = await loadFromFileIfHas();
       if (!loadedFromFile) {
