@@ -11,7 +11,9 @@ export class TextStreamParser implements ParserInterface {
     this.topProcessor = rootProcessor;
   }
 
-  private readonly lines: string[] = [];
+  // a read index instead of `shift()`: that is O(n) for big arrays
+  private lines: string[] = [];
+  private linesIndex = 0; // the lines before it have been processed
   private lastLine = '';
 
   private sequentialP = Promise.resolve();
@@ -46,7 +48,8 @@ export class TextStreamParser implements ParserInterface {
 
       this.lastLine = lines.pop()!; // has at least 1 element
 
-      this.lines.push(...lines);
+      // not `push(...lines)`: that throws a RangeError for a huge number of lines
+      for (const line of lines) this.lines.push(line);
 
       if (lines.length) this._process();
     }
@@ -60,8 +63,8 @@ export class TextStreamParser implements ParserInterface {
   private _process(): void {
     this.sequentialP = this.sequentialP
       .then(async () => {
-        while (this.lines.length) {
-          const line = this.lines.shift()!;
+        while (this.linesIndex < this.lines.length) {
+          const line = this.lines[this.linesIndex++];
           const result = await this.topProcessor.online(line);
 
           if (typeof result === 'boolean') {
@@ -70,7 +73,7 @@ export class TextStreamParser implements ParserInterface {
               this.topProcessor = this.processorStack.pop()!;
               if (!result) {
                 // putting back because the popped processor should process it too
-                this.lines.unshift(line);
+                this.linesIndex--;
               }
             } else {
               debugBreak();
@@ -84,6 +87,9 @@ export class TextStreamParser implements ParserInterface {
             if (result.begin) await result.begin(line);
           }
         }
+        // everything has been processed: the memory can be released
+        this.lines = [];
+        this.linesIndex = 0;
       })
       .catch(e => this.log.exceptionS(e));
   }
