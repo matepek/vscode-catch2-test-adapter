@@ -292,4 +292,18 @@ describe(path.basename(__filename), function () {
     //   await x.f();
     // });
   });
+
+  it('resolveVariablesAsync replaces every occurrence literally', async function () {
+    const vars: ResolveRuleAsync<string>[] = [
+      { resolve: '${cwd}', rule: '/w' },
+      { resolve: '${sep}', rule: ':' },
+      { resolve: '${dollar}', rule: 'a$&b$$c' },
+      { resolve: '${func}', rule: (): Promise<string> => Promise.resolve('f') },
+    ];
+
+    assert.strictEqual(await resolveVariablesAsync('--a=${cwd} --b=${cwd}', vars), '--a=/w --b=/w');
+    assert.strictEqual(await resolveVariablesAsync('1${sep}2${sep}3${sep}4${sep}5${sep}6', vars), '1:2:3:4:5:6');
+    assert.strictEqual(await resolveVariablesAsync('x${dollar}y', vars), 'xa$&b$$cy');
+    assert.strictEqual(await resolveVariablesAsync('${func}-${func}', vars), 'f-f');
+  });
 });

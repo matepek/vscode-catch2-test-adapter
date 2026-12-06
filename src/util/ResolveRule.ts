@@ -81,13 +81,8 @@ async function _mapAllStringsAsync(
 }
 
 function replaceAllString(input: string, resolve: string, rule: string): string {
-  let resolved = input;
-  let resolved2 = input.replace(resolve, rule);
-  while (resolved !== resolved2) {
-    resolved = resolved2;
-    resolved2 = input.replace(resolve, rule);
-  }
-  return resolved;
+  // not `replace`: that would replace only the first occurrence and would interpret `$&` and such in `rule`
+  return input.split(resolve).join(rule);
 }
 
 async function replaceAllRegExp(
