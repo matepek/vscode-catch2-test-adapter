@@ -84,8 +84,8 @@ export class TestResultBuilder<T extends AbstractTest = AbstractTest> {
   private _duration: number | undefined = undefined;
 
   setDurationMilisec(duration: number | undefined): void {
-    // this will deal with NaN
-    if (duration) this._duration = duration;
+    // 0 is valid: for example "(0 ms)"
+    if (duration !== undefined && Number.isFinite(duration) && duration >= 0) this._duration = duration;
   }
 
   addReindentedOutput(indent: number, ...msgs: string[]): void {
@@ -231,7 +231,8 @@ export class TestResultBuilder<T extends AbstractTest = AbstractTest> {
 
   endMessage(): void {
     if (this.addBeginEndMsg) {
-      const d = this._duration ? ansi.dim(` in ${Math.round(this._duration * 1000) / 1000000} second(s)`) : '';
+      const d =
+        this._duration !== undefined ? ansi.dim(` in ${Math.round(this._duration * 1000) / 1000000} second(s)`) : '';
 
       if (this.level === 0) {
         this.addReindentedOutput(0, `${this.coloredResult()} \`${ansi.italic(this.test.id)}\`` + `${d}`, '');

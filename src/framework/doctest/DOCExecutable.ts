@@ -516,7 +516,8 @@ class TestCaseTagProcessor extends TagProcessorBase {
 
   override onopentag(tag: XmlTag): void | XmlTagProcessor | Promise<void | XmlTagProcessor> {
     if (tag.name === 'OverallResultsAsserts') {
-      const durationSec = parseFloat(tag.attribs.duration) || undefined;
+      const parsedDuration = parseFloat(tag.attribs.duration);
+      const durationSec = Number.isNaN(parsedDuration) ? undefined : parsedDuration; // 0 is valid
       if (durationSec === undefined) this.shared.log.errorS('doctest: duration is NaN: ' + tag.attribs.duration);
       else this.builder.setDurationMilisec(durationSec * 1000);
 

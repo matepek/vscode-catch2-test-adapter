@@ -36,6 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Test Results output: some lines (executable run errors, failed `runTask` messages) had no line ending, so the next output continued on the same line, and failed `runTask` messages didn't say which task failed and why.
 - The reason why a test was aborted (timeout, cancel, crash, exit) is shown in the test's message too, not only in the output. A test whose process exited normally before it reported its result was wrongly reported as "cancelled by user".
 - Test Results output: a blank line in a test's output or message switched off the removal of its common indentation.
+- Tests which ran in 0 ms (for example Google Test `(0 ms)`) had no duration, and doctest logged an error for them.
 - After a failed test list reload (for example the executable was busy or listing timed out) the executable stopped reloading or its tests could become stale.
 
 ## [4.27.2]
