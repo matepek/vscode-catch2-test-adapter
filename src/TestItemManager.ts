@@ -136,7 +136,8 @@ export class TestItemManager {
 
       if (label !== null && item.label !== label) item.label = label;
       if (description !== null && item.description !== description) item.description = description;
-      if (tags !== null) item.tags = tags;
+      // every assignment is sent to the UI, and most reloads don't change anything
+      if (tags !== null && !sameTags(item.tags, tags)) item.tags = tags;
 
       return item;
     }
@@ -151,3 +152,6 @@ export class TestItemManager {
     }
   }
 }
+
+const sameTags = (a: readonly vscode.TestTag[], b: readonly vscode.TestTag[]): boolean =>
+  a.length === b.length && a.every((t, i) => t.id === b[i].id);
