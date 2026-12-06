@@ -124,9 +124,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<TMA.Te
       return tests;
     };
 
+    const excludeSet = new Set(exclude); // it is checked for every item of the tree
     const enumerator = (type: 'direct' | 'parent') => (item: vscode.TestItem) => {
       if (testTag && !item.tags.some(t => t.id === testTag.id)) return;
-      if (exclude?.includes(item)) return;
+      if (excludeSet.has(item)) return;
 
       const [test, exec] = testItemManager.mapToTestOrExec(item);
 
