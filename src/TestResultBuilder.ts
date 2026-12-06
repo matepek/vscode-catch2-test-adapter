@@ -163,10 +163,10 @@ export class TestResultBuilder<T extends AbstractTest = AbstractTest> {
       this.addReindentedOutput(1, `Expression ${type}(...) ${ansi.red('failed')}${loc}:`);
     }
     if (original !== expanded) {
-      this.addReindentedOutput(2, '❕Original:  ' + original);
-      this.addReindentedOutput(2, '❗️Expanded:  ' + expanded);
+      this.addReindentedOutput(2, '❕ Original:  ' + original);
+      this.addReindentedOutput(2, '❗️ Expanded:  ' + expanded);
     } else {
-      this.addReindentedOutput(2, '❗️Evaluated: ' + expanded);
+      this.addReindentedOutput(2, '❗️ Evaluated: ' + expanded);
     }
     for (const m of message) {
       this.addReindentedOutput(2, m);
