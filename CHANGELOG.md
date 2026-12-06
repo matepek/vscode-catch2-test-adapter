@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- After a failed test list reload (for example the executable was busy or listing timed out) the executable stopped reloading or its tests could become stale.
+
 ## [4.27.2]
 
 ### Fixed

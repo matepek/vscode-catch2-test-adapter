@@ -660,13 +660,20 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
         lastModiTime = lastModiTime ?? (await getModiTime(this.shared.path));
 
         if (this._lastReloadTime === undefined || lastModiTime === undefined || this._lastReloadTime < lastModiTime) {
-          this._lastReloadTime = lastModiTime;
-
           const prevTests = this._tests;
           this._tests = new Map();
           this._execItem.clearError();
 
-          await this._reloadChildren(cancellationToken);
+          try {
+            await this._reloadChildren(cancellationToken);
+          } catch (e) {
+            // the items of the previous tests are still in the tree: keep tracking them so a retry can reconcile
+            for (const [id, test] of prevTests) if (!this._tests.has(id)) this._tests.set(id, test);
+            throw e;
+          }
+
+          // only after success, otherwise a retry with the same mtime would be skipped
+          this._lastReloadTime = lastModiTime;
 
           for (const test of prevTests.values()) {
             if (!this._getTest(test.id)) this.removeTest(test);
