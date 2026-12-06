@@ -36,7 +36,7 @@ import {
 } from '../TestGroupingInterface';
 import { isSpawnBusyError } from '../util/FSWrapper';
 import { TestResultBuilder } from '../TestResultBuilder';
-import { debugAssert, debugBreak } from '../util/DevelopmentHelper';
+import { debugBreak } from '../util/DevelopmentHelper';
 import { SpawnBuilder } from '../Spawner';
 import { SharedTestTags } from './SharedTestTags';
 import { Disposable } from '../Util';
@@ -921,8 +921,8 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
         );
       }
 
-      if (leftBehindBuilder) {
-        debugAssert(!leftBehindBuilder.built, "if it is built it shouldn't be passed");
+      // the output can end right after the result was reported but before the test case was closed
+      if (leftBehindBuilder && !leftBehindBuilder.built) {
         switch (result.value) {
           case ExecutableRunResultValue.OK:
             {

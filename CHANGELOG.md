@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- Catch2 and doctest: a test whose output ended abruptly (crash, `exit()`, or killed on timeout or cancel, which is always abrupt on Windows) got no result. Now it is reported as errored with the reason.
 - After a failed test list reload (for example the executable was busy or listing timed out) the executable stopped reloading or its tests could become stale.
 
 ## [4.27.2]

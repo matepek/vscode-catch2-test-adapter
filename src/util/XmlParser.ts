@@ -15,6 +15,8 @@ export class XmlParser implements ParserInterface {
   private readonly tagStack: XmlTagFrame[] = [this.rootTag];
   private readonly xmlTagProcessorStack: ProcessorFrame[] = [];
   private topTagProcessor: ProcessorFrame;
+  private _streamEnded = false;
+  private _abandoned = false;
 
   constructor(
     private readonly log: Logger,
@@ -58,7 +60,14 @@ export class XmlParser implements ParserInterface {
             }
           });
         },
-        onclosetag: (name: string): void => {
+        onclosetag: (name: string, isImplied: boolean): void => {
+          // the output ended inside this element (e.g. the process crashed or was killed):
+          // leave its processor unfinished so the caller can find it in `parserStack`
+          if (isImplied && this._streamEnded) {
+            this._abandoned = true;
+            return;
+          }
+
           this.sequentialP = this.sequentialP.then(async () => {
             this.log.trace('onclosetag', name);
             const tag = this.tagStack.pop();
@@ -94,6 +103,14 @@ export class XmlParser implements ParserInterface {
           this.sequentialP = this.sequentialP
             .then(async () => {
               this.log.trace('onend');
+
+              if (this._abandoned) {
+                this.log.info(
+                  'output ended inside an element',
+                  this.tagStack.map(t => t.name),
+                );
+                return;
+              }
 
               if (this.xmlTagProcessorStack.length !== 0) {
                 debugBreak();
@@ -152,12 +169,17 @@ export class XmlParser implements ParserInterface {
   }
 
   async end(): Promise<void> {
+    this._streamEnded = true;
     this.htmlParser.end();
     await this.endP;
   }
 
+  /**
+   * The processors of the open elements, outermost first. After `end()` it is only non-trivial if
+   * the output ended inside an element.
+   */
   get parserStack(): XmlTagProcessor[] {
-    return this.xmlTagProcessorStack.map(x => x.processor);
+    return [...this.xmlTagProcessorStack, this.topTagProcessor].map(x => x.processor);
   }
 }
 
