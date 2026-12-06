@@ -509,10 +509,9 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
     await this._createAndAddError(
       `⚡️ Unexpected ERROR while parsing`,
       [
-        `❗️Unexpected stderr!`,
-        `(One might can use ignoreTestEnumerationStdErr as the LAST RESORT. Check README for details.)`,
-        `spawn`,
-        `stout:`,
+        `❗️ Unexpected stderr.`,
+        `(\`ignoreTestEnumerationStdErr\` can be used as the LAST RESORT. Check README for details.)`,
+        `stdout:`,
         `${stdout}`,
         `stderr:`,
         `${stderr}`,

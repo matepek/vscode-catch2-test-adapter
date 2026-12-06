@@ -8,7 +8,7 @@ import { GoogleTestTest } from './GoogleTestTest';
 import { SharedVarOfExec } from '../SharedVarOfExec';
 import { RunningExecutable } from '../../RunningExecutable';
 import { AbstractTest } from '../AbstractTest';
-import { CancellationToken, escapeRegExp } from '../../Util';
+import { CancellationToken, errorToString, escapeRegExp } from '../../Util';
 import { TestGroupingConfig } from '../../TestGroupingInterface';
 import { resultStyle, TestResultBuilder } from '../../TestResultBuilder';
 import { XmlParser, XmlTag, XmlTagProcessor } from '../../util/XmlParser';
@@ -233,7 +233,7 @@ export class GoogleTestExecutable extends AbstractExecutable<GoogleTestTest> {
       }
     } catch (e) {
       this.shared.log.warn('reloadChildren error:', e);
-      return await this._createAndAddUnexpectedStdError(e.toString(), '');
+      return await this._createAndAddError('⚡️ Test listing has failed', errorToString(e));
     }
   }
 
