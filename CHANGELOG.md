@@ -40,6 +40,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Windows: paths in the Test Results output were not shown relative to the workspace, and the `${sourceFile}` debug variable was like `/c:/...`.
 - CppUTest: the indentation of a test's output lines was removed.
 - doctest: a `CHECK` which threw, and failing `CHECK_THROWS*` / `CHECK_NOTHROW` asserts marked the test failed without any message; `INFO()` / `CAPTURE()` values of a failing `FAIL_CHECK` / `WARN` message were dropped.
+- Catch2: the reason of `SKIP()` was not shown anywhere.
 - After a failed test list reload (for example the executable was busy or listing timed out) the executable stopped reloading or its tests could become stale.
 
 ## [4.27.2]

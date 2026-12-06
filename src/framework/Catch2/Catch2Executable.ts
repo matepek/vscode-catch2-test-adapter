@@ -658,7 +658,8 @@ abstract class TagProcessorBase implements XmlTagProcessor {
     [
       'Skip',
       async (dataTrimmed: string, parentTag: XmlTag, builder: TestResultBuilder, _shared: SharedVarOfExec) => {
-        await builder.addMessage(parentTag.attribs.filename, parentTag.attribs.line, 'Skip', dataTrimmed);
+        // TestRun.skipped() has no messages: the reason has to be in the output
+        await builder.addQuoteWithLocation(parentTag.attribs.filename, parentTag.attribs.line, 'Skipped', dataTrimmed);
         builder.skipped();
       },
     ],
