@@ -6,7 +6,7 @@ import os from 'node:os';
 import zlib from 'node:zlib';
 import { promisify } from 'node:util';
 import { Log } from 'vscode-test-adapter-util';
-import { create_advanced_activate, execute, markAsErroredFromError } from './common';
+import { create_advanced_activate, execute, markAsErroredFromError, warnUser } from './common';
 
 const gunzip = promisify(zlib.gunzip);
 
@@ -157,9 +157,7 @@ class GcovTestMateTestRunHandler implements TMA.TestMateTestRunHandler {
   }
 
   private warnUser(message: string, details: string): void {
-    this.log.warn(message, details);
-    this.testRun.appendOutput(`\x1b[33mWarning: ${message} Coverage may be partial.\x1b[0m\r\n`);
-    if (details) this.testRun.appendOutput(details.replace(/\r?\n/g, '\r\n') + '\r\n');
+    warnUser(this.testRun, this.log, message, details);
   }
 
   async getGcdaPath() {

@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import * as cp from 'child_process';
+import * as ansi from 'ansi-colors';
 import { Log } from 'vscode-test-adapter-util';
 import * as TMA from '../TestMateApi';
 import { SharedTestTags } from '../framework/SharedTestTags';
@@ -158,3 +159,10 @@ export const markAsErroredFromError = (
   log.error(message, ...args);
   markAsErrored(testRun, tests, new vscode.TestMessage(message + ' (See logs)'));
 };
+
+/** a problem which doesn't stop the coverage collection: it is logged and shown in the test run's output */
+export function warnUser(testRun: TMA.TestMateTestRun, log: Log, message: string, details: string): void {
+  log.warn(message, details);
+  testRun.appendOutput(ansi.yellow(`Warning: ${message} Coverage may be partial.`) + '\r\n');
+  if (details) testRun.appendOutput(details.replace(/\r?\n/g, '\r\n') + '\r\n');
+}

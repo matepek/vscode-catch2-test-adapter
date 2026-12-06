@@ -5,7 +5,7 @@ import pathlib from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import { Log } from 'vscode-test-adapter-util';
-import { create_advanced_activate, executeWithPlatformToolchain, markAsErroredFromError } from './common';
+import { create_advanced_activate, executeWithPlatformToolchain, markAsErroredFromError, warnUser } from './common';
 
 const testMateExtensionId = 'matepek.vscode-catch2-test-adapter';
 const configSection = 'testMate.cpp.experimental.llvm-cov';
@@ -199,9 +199,7 @@ class LlvmCovTestMateTestRunHandler implements TMA.TestMateTestRunHandler {
   }
 
   private warnUser(message: string, details: string): void {
-    this.log.warn(message, details);
-    this.testRun.appendOutput(`\x1b[33mWarning: ${message} Coverage may be partial.\x1b[0m\r\n`);
-    if (details) this.testRun.appendOutput(details.replace(/\r?\n/g, '\r\n') + '\r\n');
+    warnUser(this.testRun, this.log, message, details);
   }
 
   async init(): Promise<void> {
