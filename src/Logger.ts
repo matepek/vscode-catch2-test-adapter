@@ -38,8 +38,8 @@ export class Logger {
   }
 
   //eslint-disable-next-line
-  infoS(_m: string, ...msg: any[]): void {
-    this._logger.info(...msg);
+  infoS(m: string, ...msg: any[]): void {
+    this._logger.info(m, ...msg);
   }
 
   infoSWithTags(m: string, tags: { [key: string]: string }): void {
@@ -58,7 +58,8 @@ export class Logger {
 
   //eslint-disable-next-line
   error(m: string, ...msg: any[]): void {
-    if (!m.startsWith('TODO')) debugBreak();
+    // callers in `.catch()` handlers can pass an Error
+    if (typeof m !== 'string' || !m.startsWith('TODO')) debugBreak();
     this._logger.error(m, ...msg);
   }
 
