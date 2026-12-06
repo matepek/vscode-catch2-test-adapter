@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Faster discovery and result processing for big projects: source file lookups are cached, Google Benchmark output is processed incrementally, `dependsOn` changes trigger one reload after the changes (and the build) have finished, running build processes are checked less often, and the VS Code task list is fetched once per run instead of for every task.
 - Test Results output has a more uniform style across the frameworks: the same colors for the result tags (Google Test's `OK` was a different green, `SKIPPED` is yellow now), locations are dimmed and relative to the workspace everywhere, a title gets a colon only if details follow, and messages use the full setting names (`testMate.cpp.…`).
+- llvm-cov coverage: opening the detailed coverage of a big file is much faster (branches are matched to the statements in one pass instead of checking every branch for every statement).
 - gcov coverage: `gcov` runs for several `.gcda` files at the same time (one per CPU core) instead of one after the other, and the workspace is searched for `.gcda` files once less per run.
 - `test.parallelExecutionLimit` defaults to the number of logical CPU cores instead of `1`, so discovery and test runs of multiple executables run in parallel. If your executables use the same resource exclusively, set it to `1`.
 

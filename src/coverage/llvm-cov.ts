@@ -14,7 +14,7 @@ const ENV_LLVM_PROFILE_FILE = 'LLVM_PROFILE_FILE';
 
 ///
 
-class LlvmCovFileCoverage extends vscode.FileCoverage {
+export class LlvmCovFileCoverage extends vscode.FileCoverage {
   constructor(
     uri: vscode.Uri,
     statementCoverage: vscode.TestCoverageCount,
@@ -47,8 +47,9 @@ class LlvmCovFileCoverage extends vscode.FileCoverage {
         ? this.data.fileDetailsJson['branches']
         : [];
 
-      // 1. Convert branches to vscode.BranchCoverage and keep track of unassigned branches
-      const unassignedBranches = new Set<{ branch: vscode.BranchCoverage; startPos: vscode.Position }>();
+      // 1. Convert branches to vscode.BranchCoverage, sorted by their start position
+      type PendingBranch = { branch: vscode.BranchCoverage; startPos: vscode.Position; assigned: boolean };
+      const pending: PendingBranch[] = [];
 
       for (const b of branches) {
         if (token.isCancellationRequested) return details;
@@ -62,17 +63,20 @@ class LlvmCovFileCoverage extends vscode.FileCoverage {
         const falseExecCount = b[5];
 
         const startPos = new vscode.Position(startLine, startCol);
-        unassignedBranches.add({
-          branch: new vscode.BranchCoverage(trueExecCount, range),
-          startPos,
-        });
-        unassignedBranches.add({
-          branch: new vscode.BranchCoverage(falseExecCount, range),
-          startPos,
-        });
+        pending.push({ branch: new vscode.BranchCoverage(trueExecCount, range), startPos, assigned: false });
+        pending.push({ branch: new vscode.BranchCoverage(falseExecCount, range), startPos, assigned: false });
       }
 
-      // 2. Parse segments to form continuous statement coverage ranges
+      const comparePos = (a: vscode.Position, b: vscode.Position): number =>
+        a.line - b.line || a.character - b.character;
+      pending.sort((a, b) => comparePos(a.startPos, b.startPos)); // stable: keeps the order of the same position
+
+      // 2. Parse segments to form continuous statement coverage ranges.
+      // A branch belongs to the first statement which contains its start. The segments are sorted, so instead of
+      // checking every branch for every segment (O(segments x branches)) a pointer moves forward on the branches.
+      let first = 0; // the branches before it start before the current segment
+      let prevStart: vscode.Position | undefined = undefined;
+
       for (let i = 0; i < segments.length - 1; i++) {
         if (token.isCancellationRequested) return details;
         const seg = segments[i];
@@ -95,12 +99,16 @@ class LlvmCovFileCoverage extends vscode.FileCoverage {
 
         const range = new vscode.Range(line, col, endLine, endCol);
 
+        if (prevStart !== undefined && comparePos(range.start, prevStart) < 0) first = 0; // unsorted: start over
+        prevStart = range.start;
+
+        while (first < pending.length && comparePos(pending[first].startPos, range.start) < 0) ++first;
+
         const statementBranches: vscode.BranchCoverage[] = [];
-        for (const item of unassignedBranches) {
-          if (token.isCancellationRequested) return details;
-          if (range.contains(item.startPos)) {
-            statementBranches.push(item.branch);
-            unassignedBranches.delete(item);
+        for (let j = first; j < pending.length && comparePos(pending[j].startPos, range.end) <= 0; ++j) {
+          if (!pending[j].assigned) {
+            pending[j].assigned = true;
+            statementBranches.push(pending[j].branch);
           }
         }
 
@@ -111,7 +119,8 @@ class LlvmCovFileCoverage extends vscode.FileCoverage {
 
       // 3. Resolve orphaned branches
       const orphanedByLine = new Map<number, vscode.BranchCoverage[]>();
-      for (const item of unassignedBranches) {
+      for (const item of pending) {
+        if (item.assigned) continue;
         if (token.isCancellationRequested) return details;
         const line = item.startPos.line;
         if (!orphanedByLine.has(line)) {
