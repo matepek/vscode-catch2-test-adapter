@@ -3,6 +3,9 @@ import { debugBreak } from './util/DevelopmentHelper';
 
 ///
 
+// it is called for every XML event: reading the environment every time is not free
+const isTraceEnabled = !!process.env['TESTMATE_DEBUG'];
+
 export class Logger {
   constructor() {
     this._logger = new util.Log('testMate.cpp.log', undefined, 'TestMate C++', { depth: 3 }, false);
@@ -12,7 +15,7 @@ export class Logger {
 
   //eslint-disable-next-line
   trace(msg: any, ...msgs: any[]): void {
-    if (process.env['TESTMATE_DEBUG']) this._logger.debug(msg, ...msgs);
+    if (isTraceEnabled) this._logger.debug(msg, ...msgs);
   }
 
   //eslint-disable-next-line
