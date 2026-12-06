@@ -178,7 +178,7 @@ export class GoogleBenchmarkExecutable extends AbstractExecutable<GoogleBenchmar
         }
 
         const builder = new TestResultBuilder(test, testRun, runInfo.runPrefix, true);
-        parseAndProcessTestCase(this.shared.log, builder, benchmark);
+        await parseAndProcessTestCase(this.shared.log, builder, benchmark);
       }
     };
 
@@ -202,17 +202,20 @@ export class GoogleBenchmarkExecutable extends AbstractExecutable<GoogleBenchmar
   }
 }
 
-function parseAndProcessTestCase(
+async function parseAndProcessTestCase(
   log: Logger,
   builder: TestResultBuilder<GoogleBenchmarkTest>,
   metric: Record<string, unknown>,
-): void {
+): Promise<void> {
   builder.started();
   builder.passed();
 
   try {
     if (metric['error_occurred']) {
-      builder.addReindentedOutput(1, '❌ Error occurred:', (metric['error_occurred'] as string).toString());
+      // `error_occurred` is a boolean, the text is in `error_message`
+      const errorMessage = String(metric['error_message'] ?? '');
+      builder.addReindentedOutput(1, '❌ Error occurred: ' + errorMessage);
+      await builder.addMessage(undefined, undefined, 'Error occurred: ' + errorMessage);
       builder.errored();
     }
 
@@ -227,8 +230,9 @@ function parseAndProcessTestCase(
         typeof builder.test.failIfExceedsLimitNs === 'number' &&
         builder.test.failIfExceedsLimitNs < value * timeUnitMultiplier
       ) {
-        builder.addReindentedOutput(1, `❌ Failed: "${key}" exceeded limit: ${builder.test.failIfExceedsLimitNs} ns.`);
-        builder.addReindentedOutput(1, ' ');
+        const msg = `\`${key}\` has exceeded the limit: ${builder.test.failIfExceedsLimitNs} ns.`;
+        builder.addReindentedOutput(1, '❌ Failed: ' + msg);
+        await builder.addMessage(undefined, undefined, msg);
         builder.failed();
       }
     }
