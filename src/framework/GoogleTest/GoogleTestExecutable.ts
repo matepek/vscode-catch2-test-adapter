@@ -415,6 +415,11 @@ class TestCaseSharedData {
   ) {}
 
   gMockWarningCount = 0;
+
+  countGMockWarning(line: string): void {
+    // gmock prints a line "GMOCK WARNING:" and the details of the warning after it
+    if (line.startsWith('GMOCK WARNING:')) ++this.gMockWarningCount;
+  }
 }
 
 ///
@@ -464,11 +469,18 @@ class TestCaseProcessor implements LineProcessor {
         this.testCaseShared.builder.errored();
       }
 
-      if (this.testCaseShared.gMockWarningCount) {
-        this.testCaseShared.builder.addReindentedOutput(
-          1,
-          '⚠️' + this.testCaseShared.gMockWarningCount + ' GMock warning(s) in the output!',
-        );
+      const gMockWarningCount = this.testCaseShared.gMockWarningCount;
+      if (gMockWarningCount) {
+        const msg = `${gMockWarningCount} GMock warning(s) in the output.`;
+        this.testCaseShared.builder.addReindentedOutput(1, '⚠️ ' + msg);
+        if (this.testCaseShared.shared.googleTestTreatGMockWarningAs === 'failure' && result === 'OK') {
+          await this.testCaseShared.builder.addMessage(
+            undefined,
+            undefined,
+            msg + ' (`testMate.cpp.gtest.treatGmockWarningAs` is `failure`)',
+          );
+          this.testCaseShared.builder.failed();
+        }
       }
 
       this.testCaseShared.builder.build();
@@ -516,6 +528,7 @@ class TestCaseProcessor implements LineProcessor {
       return new TraceInfoProcessor(this.testCaseShared);
     }
 
+    this.testCaseShared.countGMockWarning(line);
     this.testCaseShared.builder.addOutput(1, line);
   }
 }

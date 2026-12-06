@@ -2908,7 +2908,7 @@
           "type": "string"
         },
         "testMate.cpp.gtest.treatGmockWarningAs": {
-          "markdownDescription": "Forces the test to be failed even it is passed if it contains the string `GMOCK_WARNING:`. (You may should consider using [testing::StrictMock<T>](https://github.com/google/googletest/blob/master/googlemock/docs/cook_book.md#the-nice-the-strict-and-the-naggy-nicestrictnaggy))",
+          "markdownDescription": "Forces the test to be failed even it is passed if it contains the string `GMOCK WARNING:`. (You may should consider using [testing::StrictMock<T>](https://github.com/google/googletest/blob/master/googlemock/docs/cook_book.md#the-nice-the-strict-and-the-naggy-nicestrictnaggy))",
           "deprecationMessage": "Will stop working unless you open an issue and tell me that how much you love it.",
           "scope": "resource",
           "type": "string",
@@ -2919,7 +2919,7 @@
           ],
           "markdownEnumDescriptions": [
             "",
-            "Forces the test to be failed even it is passed if it contains the string `GMOCK_WARNING:`."
+            "Forces the test to be failed even it is passed if it contains the string `GMOCK WARNING:`."
           ]
         },
         "testMate.cpp.gtest.gmockVerbose": {

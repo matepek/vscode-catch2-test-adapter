@@ -46,6 +46,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Catch2 benchmarks: `ns` was printed after counts and ratios (`ci`, outliers, variance) but not after `clockResolution` and `estimatedDuration`; a failed benchmark had no test message.
 - Google Benchmark: an errored benchmark showed `Error occurred: true` instead of its error message, and errors or an exceeded `failIfExceedsLimitNs` had no test message.
 - Google Test: a failed test listing (for example a timeout) was shown as "Unexpected stderr" with the error under `stout:`. The "Unexpected stderr" error text is corrected too.
+- Google Test: `gtest.treatGmockWarningAs` had no effect and the number of GMock warnings was never shown, because the `GMOCK WARNING:` lines were not counted.
 - After a failed test list reload (for example the executable was busy or listing timed out) the executable stopped reloading or its tests could become stale.
 
 ## [4.27.2]
