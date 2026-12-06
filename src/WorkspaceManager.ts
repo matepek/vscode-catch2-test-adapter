@@ -479,6 +479,7 @@ export class WorkspaceManager implements vscode.Disposable {
     run: vscode.TestRun,
     setDebugArgs: (exec: string, args: string[]) => void,
   ): Promise<void> {
+    const disposables: vscode.Disposable[] = [];
     try {
       this._shared.log.info('Using debug');
 
@@ -585,23 +586,31 @@ export class WorkspaceManager implements vscode.Disposable {
 
       let currentSession: vscode.DebugSession | undefined = undefined;
 
+      // without it the waiting below would never end if the session is not identified or never starts
+      const cancelled = new Promise<void>(resolve => {
+        if (run.token.isCancellationRequested) resolve();
+        else disposables.push(run.token.onCancellationRequested(() => resolve()));
+      });
+
       const started = new Promise<void>(resolve => {
-        vscode.debug.onDidStartDebugSession((session: vscode.DebugSession) => {
+        const listener = vscode.debug.onDidStartDebugSession((session: vscode.DebugSession) => {
           const session2 = session as unknown as { configuration: { [prop: string]: string } };
           if (session2.configuration && session2.configuration[magicValueKey] === magicValue) {
             currentSession = session;
             resolve();
           }
         });
+        disposables.push(listener);
       });
 
       const terminated = new Promise<void>(resolve => {
-        vscode.debug.onDidTerminateDebugSession((session: vscode.DebugSession) => {
+        const listener = vscode.debug.onDidTerminateDebugSession((session: vscode.DebugSession) => {
           const session2 = session as unknown as { configuration: { [prop: string]: string } };
           if (session2.configuration && session2.configuration[magicValueKey] === magicValue) {
             resolve();
           }
         });
+        disposables.push(listener);
       }).finally(() => {
         this._shared.log.info('debugSessionTerminated');
       });
@@ -616,13 +625,16 @@ export class WorkspaceManager implements vscode.Disposable {
 
       if (debugSessionStarted) {
         this._shared.log.info('debugSessionStarted');
-        await started;
-        if (currentSession) {
-          run.token.onCancellationRequested(() => {
-            vscode.debug.stopDebugging(currentSession);
-          });
+        await Promise.race([started, cancelled]);
+        const session: vscode.DebugSession | undefined = currentSession;
+        if (session) {
+          const stop = (): void => void vscode.debug.stopDebugging(session);
+          if (run.token.isCancellationRequested) stop();
+          else disposables.push(run.token.onCancellationRequested(stop));
+          await terminated;
+        } else {
+          this._shared.log.info('debug session was not identified before cancellation');
         }
-        await terminated;
       } else {
         throw Error(
           'Failed starting the debug session. Maybe something wrong with "testMate.cpp.debug.configTemplate".',
@@ -634,6 +646,8 @@ export class WorkspaceManager implements vscode.Disposable {
     } catch (err) {
       this._shared.log.warn(err);
       throw err;
+    } finally {
+      disposables.forEach(d => d.dispose());
     }
   }
 }
