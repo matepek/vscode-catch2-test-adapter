@@ -72,6 +72,8 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
     for (const test of this._tests.values()) {
       this.removeTest(test);
     }
+    // the root level item which shows the error of an executable without tests
+    this._execItem.clearError();
   }
 
   private static _reportedFrameworks: string[] = [];
