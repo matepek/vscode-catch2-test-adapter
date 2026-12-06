@@ -1185,14 +1185,15 @@ class ExecutableGroup {
   // makes the item spinning
   busy(func: () => Promise<void>): Promise<void> {
     if (this._busyCounter++ === 0 && this._item) this._item.busy = true;
-
-    return (this._lock = this._lock.then(func).finally(() => {
+    const lock = this._lock.then(func).finally(() => {
       if (--this._busyCounter === 0) {
         if (this._item) {
           this._item.busy = false;
         }
       }
-    }));
+    });
+    this._lock = lock.catch(() => {});
+    return lock;
   }
 
   async setError(label: string, message: string): Promise<void> {
