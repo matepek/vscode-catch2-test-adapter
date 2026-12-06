@@ -281,16 +281,19 @@ export class ConfigOfExecGroup implements vscode.Disposable {
     try {
       // gaze can handle more patterns at once
       const absPatterns: string[] = [];
+      // a rebuild of a dependency fires a lot of events: reloading once after them is enough
+      let changedPaths = new Set<string>();
+      let timer: NodeJS.Timeout | undefined = undefined;
+      this._disposables.push({ dispose: () => clearTimeout(timer) });
       const cb = (fsPath: string): void => {
         this._shared.log.info('dependsOn watcher event:', fsPath);
-        getModiTime(fsPath).then(modiTime => {
-          for (const exec of this._executables.values()) {
-            exec
-              .reloadTests(this._shared.taskPool, this._shared.cancellationToken, modiTime)
-              .catch(err => this._shared.log.error('Failed to reload tests on dependsOn change', err));
-          }
-        });
-        this.sendRetireAllExecutables();
+        changedPaths.add(fsPath);
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          const paths = [...changedPaths];
+          changedPaths = new Set();
+          this._handleDependsOnChange(paths).catch(err => this._shared.log.error('dependsOn change', err));
+        }, 1000);
       };
       const cb_err = (e: unknown): void => this._shared.log.error('dependsOn watcher:', e);
 
@@ -684,6 +687,23 @@ export class ConfigOfExecGroup implements vscode.Disposable {
     const resolved = resolveAllAsync(value, varToValue, strictAllowed);
     this._shared.log.debug('ExecutableConfig.resolveVariable: ', { value, resolved, strictAllowed });
     return resolved;
+  }
+
+  private async _handleDependsOnChange(paths: string[]): Promise<void> {
+    await this._shared.buildProcessChecker.resolveAtFinish(this._waitForBuildProcess, this._shared.cancellationToken);
+    if (this._shared.cancellationToken.isCancellationRequested) return;
+
+    const modiTimes = (await Promise.all(paths.map(getModiTime))).filter(t => t !== undefined);
+    const modiTime = modiTimes.length ? Math.max(...modiTimes) : undefined;
+
+    await Promise.allSettled(
+      [...this._executables.values()].map(exec =>
+        exec
+          .reloadTests(this._shared.taskPool, this._shared.cancellationToken, modiTime)
+          .catch(err => this._shared.log.error('Failed to reload tests on dependsOn change', err)),
+      ),
+    );
+    this.sendRetireAllExecutables();
   }
 
   public sendRetireAllExecutables(): void {
