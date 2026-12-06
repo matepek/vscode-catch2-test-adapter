@@ -765,6 +765,8 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
     }
   }
 
+  private static readonly _maxBusyRetry = 5;
+
   private _runInner(
     data: TestRunData,
     testsToRun: readonly AbstractTest[] | null,
@@ -779,17 +781,17 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
         return this._runProcess(data, testsToRun);
       };
 
-      try {
-        return await workspaceTaskPool.scheduleTask(runIfNotCancelled);
-      } catch (err) {
-        if (isSpawnBusyError(err)) {
-          this.shared.log.info('executable is busy, rescheduled: 2sec', err);
-
-          return promisify(setTimeout)(2000).then(() => {
-            workspaceTaskPool.scheduleTask(runIfNotCancelled);
-          });
-        } else {
-          throw err;
+      // the run has to be awaited (also when retried), otherwise its results could arrive after the test run has ended
+      for (let retry = 1; ; ++retry) {
+        try {
+          return await workspaceTaskPool.scheduleTask(runIfNotCancelled);
+        } catch (err) {
+          if (isSpawnBusyError(err) && retry <= AbstractExecutable._maxBusyRetry) {
+            this.shared.log.info('executable is busy, rescheduled: 2sec', retry, err);
+            await promisify(setTimeout)(2000);
+          } else {
+            throw err;
+          }
         }
       }
     });
