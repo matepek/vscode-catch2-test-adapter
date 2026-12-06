@@ -178,7 +178,7 @@ export class TestResultBuilder<T extends AbstractTest = AbstractTest> {
     file = await this.test.exec.findSourceFilePath(file);
     await this.addMessage(file, line, [`${title}`, ...message].join('\r\n'));
     const loc = this.getLocationAtStr(file, line, false);
-    this.addReindentedOutput(1, `${title}${loc}`);
+    this.addReindentedOutput(1, `${title}${loc}${message.length ? ':' : ''}`);
     this.addReindentedOutput(2, ...message);
   }
 
