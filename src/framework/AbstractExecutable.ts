@@ -1045,7 +1045,7 @@ export abstract class AbstractExecutable<TestT extends AbstractTest = AbstractTe
           }
         } catch (cause) {
           throw Error(
-            `One of the tasks of the \`testMate.test.advancedExecutables:runTask.${type}\` array has failed.`,
+            `One of the tasks of the \`testMate.cpp.test.advancedExecutables:runTask.${type}\` array has failed.`,
             { cause },
           );
         }

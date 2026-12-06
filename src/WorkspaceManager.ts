@@ -459,7 +459,7 @@ export class WorkspaceManager implements vscode.Disposable {
 
         if (exitCode !== undefined && exitCode !== 0) {
           throw Error(
-            `Task "${taskName}" has returned with exitCode(${exitCode}) != 0. (\`testMate.test.advancedExecutables:runTask.${type}\`)`,
+            `Task "${taskName}" has returned with exitCode(${exitCode}) != 0. (\`testMate.cpp.test.advancedExecutables:runTask.${type}\`)`,
           );
         } else {
           try {
@@ -471,7 +471,7 @@ export class WorkspaceManager implements vscode.Disposable {
       }
     } catch (cause) {
       throw new Error(
-        `One of the tasks of the \`testMate.test.advancedExecutables:runTask.${type}\` array has failed`,
+        `One of the tasks of the \`testMate.cpp.test.advancedExecutables:runTask.${type}\` array has failed`,
         { cause },
       );
     }

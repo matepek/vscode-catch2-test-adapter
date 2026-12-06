@@ -462,7 +462,9 @@ export class Configurations {
     })();
 
     if (advanced === undefined || (Array.isArray(advanced) && advanced.length === 0)) {
-      this._log.info('`test.advancedExecutables` is not defined. trying to use `test.executables`');
+      this._log.info(
+        '`testMate.cpp.test.advancedExecutables` is not defined. trying to use `testMate.cpp.test.executables`',
+      );
 
       if (simple === undefined) {
         return [createExecutableConfigFromPattern('{build,Build,BUILD,out,Out,OUT}/**/*{test,Test,TEST}*')];
@@ -476,7 +478,7 @@ export class Configurations {
       } else {
         this._log.warn('test.executables should be an string or undefined', simple);
         throw Error(
-          "`test.executables` couldn't be recognised. It should be a string. For fine-tuning use `test.advancedExecutables`.",
+          "`testMate.cpp.test.executables` couldn't be recognised. It should be a string. For fine-tuning use `testMate.cpp.test.advancedExecutables`.",
         );
       }
     } else if (Array.isArray(advanced)) {
@@ -613,7 +615,7 @@ export class Configurations {
       return executables;
     } else {
       this._log.warn('test.advancedExecutables should be an array or undefined', advanced);
-      throw Error("`test.advancedExecutables` couldn't be recognised");
+      throw Error("`testMate.cpp.test.advancedExecutables` couldn't be recognised");
     }
   }
 
