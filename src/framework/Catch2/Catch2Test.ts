@@ -78,8 +78,8 @@ export class Catch2Test extends AbstractTest {
   }
 
   getEscapedTestName(): string {
-    /* ',' and '[' has special meaning */
-    return this.id.replace('\\', '\\\\').replace(/,/g, '\\,').replace(/\[/g, '\\[');
+    // special in a test spec: `\` escape, `,` separator, `[` `]` tag, `"` quote, `~` exclusion (at the beginning)
+    return this.id.replace(/[\\,[\]"~]/g, '\\$&');
   }
 }
 
