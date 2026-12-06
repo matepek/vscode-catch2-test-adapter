@@ -257,20 +257,28 @@ export class WorkspaceManager implements vscode.Disposable {
   }
 
   private initP: Thenable<void> | boolean;
+  private _queuedInitP: Promise<void> | undefined = undefined; // a reload which waits for the current one
 
   async init(forceReload: boolean): Promise<void> {
-    if (typeof this.initP !== 'boolean') {
-      if (!forceReload) {
-        return await this.initP;
-      } else {
-        try {
-          await this.initP;
-        } catch (e) {
-          this.log.warn('error during init with forceReload', e);
-        }
-      }
-    }
+    if (typeof this.initP !== 'boolean' && !forceReload) return await this.initP;
 
+    // concurrent reload requests (e.g. one config change event affecting multiple settings) are merged,
+    // otherwise all of them would dispose the same old set and the new sets but the last would leak
+    if (this._queuedInitP) return await this._queuedInitP;
+
+    const prevInitP = this.initP;
+    // the callback always runs asynchronously, so after `_queuedInitP` is set
+    const queuedInitP = Promise.resolve(typeof prevInitP === 'boolean' ? undefined : prevInitP)
+      .catch(e => this.log.warn('error during init with forceReload', e))
+      .then(() => {
+        this._queuedInitP = undefined;
+        return this._initInner();
+      });
+    this._queuedInitP = queuedInitP;
+    return await queuedInitP;
+  }
+
+  private async _initInner(): Promise<void> {
     this._executableConfig.forEach(c => c.dispose());
 
     const sbm = vscode.window.setStatusBarMessage('TestMate C++: loading tests...');
